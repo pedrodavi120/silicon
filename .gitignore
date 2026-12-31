@@ -3,6 +3,7 @@ bin/
 obj/
 publish/
 ResetExplode-dist/
+native/**/target/
 *.exe
 *.dll
 *.pdb

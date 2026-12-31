@@ -1,0 +1,16 @@
+[package]
+name = "silicon-engine"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Motor nativo em Rust para benchmarks e kernels de baixo nível do silicon."
+
+[lib]
+name = "silicon_engine"
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

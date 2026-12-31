@@ -28,6 +28,10 @@ public static class MemoryBench
     /// </summary>
     public static double MeasureLatencyNs(CancellationToken ct)
     {
+        const int steps = 20_000_000;
+        if (RustEngine.TryMeasureLatencyNs(LatencyBytes, steps, ct, out double rustNs))
+            return rustNs;
+
         int n = (int)(LatencyBytes / sizeof(long));
         var next = new long[n];
         // Saltos de 64 bytes (linhas de cache diferentes) em ordem aleatória determinística.
@@ -40,7 +44,6 @@ public static class MemoryBench
 
         long p = 0;
         for (int i = 0; i < 200_000; i++) p = next[p]; // aquece TLB/páginas
-        const int steps = 20_000_000;
         var sw = Stopwatch.StartNew();
         for (int i = 0; i < steps; i++)
         {
@@ -55,6 +58,9 @@ public static class MemoryBench
     /// <summary>Banda de leitura (soma) e de cópia com todas as threads, em GB/s (melhor de 3).</summary>
     public static (double Read, double Copy) MeasureBandwidth(CancellationToken ct)
     {
+        if (RustEngine.TryMeasureBandwidth(BandwidthBytes, 3, ct, out double rustRead, out double rustCopy))
+            return (rustRead, rustCopy);
+
         int threads = Environment.ProcessorCount;
         int n = (int)(BandwidthBytes / sizeof(long));
         var src = new long[n];

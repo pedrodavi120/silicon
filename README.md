@@ -66,6 +66,8 @@ silicon/
 ├── Gaming/         # Catálogo, biblioteca, inicializador, gargalo e telemetria ETW/overlay
 ├── Tools/          # Drivers, otimização, inicialização, winget e utilitários maker/USB
 ├── Integrations/   # Iluminação RGB (Corsair iCUE, OpenRGB, Razer Chroma)
+├── native/
+│   └── silicon-engine/ # Motor nativo em Rust (cdylib C ABI, com fallback automático em C#)
 ├── UI/
 │   ├── Themes/     # Theme.xaml e ThemeManager.cs (escuro/claro)
 │   ├── Windows/    # MainWindow, OverlayWindow e ToastWindow
@@ -99,6 +101,7 @@ Detalhes de histórico e releases estão em [NOVIDADES.md](NOVIDADES.md).
 | Camada | Tecnologias |
 | :--- | :--- |
 | **Runtime e UI** | C#, .NET 8 (`net8.0-windows`), WPF, `Cascadia Mono` / `Segoe Fluent Icons` |
+| **Motor Nativo (Opcional)** | Rust (`native/silicon-engine`, `cdylib` C ABI via P/Invoke, fallback automático em C#) |
 | **Sensores e Sistema** | `LibreHardwareMonitorLib` 0.9.6, PawnIO, WMI (`System.Management`), NVML |
 | **Gráficos e Benchmarks** | `Vortice.Direct3D11`, `Vortice.Direct3D12`, `Vortice.D3DCompiler`, `Vortice.Dxc` |
 | **Telemetria de FPS** | `Microsoft.Diagnostics.Tracing.TraceEvent` (ETW) |
@@ -135,6 +138,8 @@ O aplicativo solicita privilégio de administrador (`app.manifest`) para acesso 
 | Comando | Descrição |
 | :--- | :--- |
 | `dotnet build -nologo` | Compila o projeto e valida recursos XAML/C# |
+| `cargo test --release` (em `native/silicon-engine`) | Testa os kernels em Rust (requer MSVC Build Tools ou toolchain GNU) |
+| `cargo build --release` (em `native/silicon-engine`) | Gera `silicon_engine.dll` copiada automaticamente pelo `.csproj` |
 | `.\publicar.bat` | Gera executável único self-contained (`win-x64`) em `..\ResetExplode-dist` |
 | `.\publicar.bat x86` | Gera versão de 32 bits (`win-x86`) |
 
