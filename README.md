@@ -134,6 +134,27 @@ App WPF (.NET 8) com:
 - Leitura ao vivo de temperatura e carga da CPU e da GPU sempre visível no rodapé do menu.
 - Sensores com busca e filtros por tipo (chips); tema em `Theme.xaml`.
 
+## Estrutura do projeto
+
+Os códigos-fonte estão organizados por domínio (mantendo o `namespace ResetExplode;` e o `.csproj` na raiz para compatibilidade com CI/CD e `dotnet run`):
+
+```text
+silicon/
+├── Core/           # Configurações, modelos base, relatórios, VDF e ajustes do Windows
+├── Hardware/       # Sensores, WMI, GPU (NVML/DXGI), discos/S.M.A.R.T., bateria e rede
+├── Benchmarks/     # CPU, GPU, RT (DXR 1.1), simulação, memória, disco, stress e OC
+├── Gaming/         # Catálogo, biblioteca, inicializador, gargalo e telemetria/overlay
+├── Tools/          # Drivers, otimização, inicialização, winget e utilitários maker/USB
+├── Integrations/   # Iluminação RGB (Corsair iCUE, OpenRGB, Razer Chroma)
+├── UI/
+│   ├── Themes/     # Theme.xaml e ThemeManager.cs
+│   ├── Windows/    # MainWindow, OverlayWindow e ToastWindow
+│   └── Tabs/       # Partials da MainWindow organizados por aba
+├── Assets/         # Ícones e logotipos embutidos como recursos WPF
+├── Drivers/        # Drivers seriais oficiais embutidos (CH340, CP210x, FTDI, Arduino)
+└── .github/        # Workflows do GitHub Actions (publicar.yml)
+```
+
 ## Base utilizada
 - Interface, stress test e gráficos: código próprio.
 - Sensores: [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) (MPL 2.0) — mantenha o aviso de licença ao distribuir.
