@@ -1,3 +1,8 @@
+# silicon
+
+> **Nota:** Este repositório é um *fork* independente de [GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode), criado por [GustavoReset](https://github.com/GustavoReset) sob a [licença MIT](LICENSE). Todos os créditos pela base original pertencem ao autor original.
+
+---
 # RESET EXPLODE — v0.16
 
 > **Download oficial:** apenas em [github.com/GustavoReset/ResetExplode/releases](https://github.com/GustavoReset/ResetExplode/releases).
