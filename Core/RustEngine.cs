@@ -45,6 +45,12 @@ public static class RustEngine
         int* pixels, uint threads, uint spp, int* active, uint activeLen,
         long* samplesDone, int* bucketsDone, IntPtr cancel);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void silicon_stress_cpu(ulong seed, IntPtr cancel);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe ulong silicon_stress_ram_pass(ulong* buf, nuint len, ulong pattern);
+
     private static string? ProbeVersion()
     {
         try
@@ -165,6 +171,47 @@ public static class RustEngine
         finally
         {
             NativeMemory.Free((void*)cancelPtr);
+        }
+    }
+
+    public static unsafe bool TryRunCpuStress(ulong seed, CancellationToken ct)
+    {
+        if (!IsAvailable) return false;
+
+        IntPtr cancelPtr = (IntPtr)NativeMemory.AllocZeroed(1);
+        try
+        {
+            using var reg = ct.Register(static ptr =>
+                Volatile.Write(ref *(byte*)(IntPtr)ptr!, 1), cancelPtr);
+            silicon_stress_cpu(seed, cancelPtr);
+            return true;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cancelPtr);
+        }
+    }
+
+    public static unsafe bool TryRunRamStressPass(long[] chunk, ulong pattern, out long errors)
+    {
+        errors = 0;
+        if (!IsAvailable || chunk.Length == 0) return false;
+
+        try
+        {
+            fixed (long* ptr = chunk)
+            {
+                errors = (long)silicon_stress_ram_pass((ulong*)ptr, (nuint)chunk.Length, pattern);
+                return true;
+            }
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
         }
     }
 }

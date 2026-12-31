@@ -3,6 +3,7 @@ bin/
 obj/
 publish/
 ResetExplode-dist/
+silicon-dist/
 native/**/target/
 *.exe
 *.dll

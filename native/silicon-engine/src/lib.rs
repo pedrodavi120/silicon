@@ -1,13 +1,14 @@
 pub mod bench_renderer;
 pub mod game_sim_bench;
 pub mod memory_bench;
+pub mod stress_tester;
 
 use std::ffi::c_char;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64};
 
 use game_sim_bench::GameSimState;
 
-const ENGINE_VERSION: &[u8] = b"0.2.0\0";
+const ENGINE_VERSION: &[u8] = b"0.3.0\0";
 
 /// Retorna a versão do motor nativo Rust (ponteiro estático terminado em NUL).
 #[no_mangle]
@@ -155,4 +156,27 @@ pub unsafe extern "C" fn silicon_bench_render_pass(
         cancel,
     );
     if ok { 1 } else { 0 }
+}
+
+/// Executa o loop nativo de carga sintética de CPU (FMA/sqrt/sin + inteiros) até `cancel != 0`.
+///
+/// # Safety
+/// Se `cancel` não for nulo, deve apontar para um `u8` válido durante toda a chamada.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_stress_cpu(seed: u64, cancel: *const AtomicBool) {
+    let flag = if cancel.is_null() { None } else { Some(&*cancel) };
+    stress_tester::run_cpu_stress(seed, flag);
+}
+
+/// Preenche e verifica um bloco de RAM em Rust, retornando o número de erros encontrados.
+///
+/// # Safety
+/// `buf` deve apontar para um bloco válido e gravável de `len` inteiros `u64`.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_stress_ram_pass(buf: *mut u64, len: usize, pattern: u64) -> u64 {
+    if buf.is_null() || len == 0 {
+        return 0;
+    }
+    let slice = std::slice::from_raw_parts_mut(buf, len);
+    stress_tester::ram_fill_and_verify(slice, pattern)
 }

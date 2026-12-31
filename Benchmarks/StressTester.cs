@@ -69,6 +69,9 @@ public sealed class StressTester
 
     private static void CpuWorker(CancellationToken token, int seed)
     {
+        if (RustEngine.TryRunCpuStress((ulong)seed, token))
+            return;
+
         // Mistura ponto flutuante (FMA/sqrt/sin) e inteiros sobre um buffer que cabe no cache L1/L2.
         var buf = new double[4096];
         for (int i = 0; i < buf.Length; i++) buf[i] = i + seed + 1;
@@ -118,7 +121,25 @@ public sealed class StressTester
             while (!token.IsCancellationRequested)
             {
                 pass++;
-                long pattern = unchecked((long)(pass * 0x9E3779B97F4A7C15UL));
+                ulong patternU = pass * 0x9E3779B97F4A7C15UL;
+                long pattern = unchecked((long)patternU);
+                bool usedRust = false;
+                foreach (var c in chunks)
+                {
+                    if (RustEngine.TryRunRamStressPass(c, patternU, out long rustErrs))
+                    {
+                        usedRust = true;
+                        if (rustErrs > 0) Interlocked.Add(ref _memErrors, rustErrs);
+                        if (token.IsCancellationRequested) return;
+                        continue;
+                    }
+                    break;
+                }
+                if (usedRust)
+                {
+                    Interlocked.Increment(ref _memPasses);
+                    continue;
+                }
                 foreach (var c in chunks)
                 {
                     for (int i = 0; i < c.Length; i++) c[i] = pattern ^ i;
