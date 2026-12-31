@@ -101,7 +101,7 @@ Detalhes de histórico e releases estão em [NOVIDADES.md](NOVIDADES.md).
 | Camada | Tecnologias |
 | :--- | :--- |
 | **Runtime e UI** | C#, .NET 8 (`net8.0-windows`), WPF, `Cascadia Mono` / `Segoe Fluent Icons` |
-| **Motor Nativo (Opcional)** | Rust (`native/silicon-engine`, `cdylib` C ABI via P/Invoke, fallback automático em C#) |
+| **Motor Nativo (Opcional)** | Rust (`native/silicon-engine`, `cdylib` C ABI via P/Invoke: `memory_bench`, `game_sim_bench`, `bench_renderer`, fallback automático em C#) |
 | **Sensores e Sistema** | `LibreHardwareMonitorLib` 0.9.6, PawnIO, WMI (`System.Management`), NVML |
 | **Gráficos e Benchmarks** | `Vortice.Direct3D11`, `Vortice.Direct3D12`, `Vortice.D3DCompiler`, `Vortice.Dxc` |
 | **Telemetria de FPS** | `Microsoft.Diagnostics.Tracing.TraceEvent` (ETW) |

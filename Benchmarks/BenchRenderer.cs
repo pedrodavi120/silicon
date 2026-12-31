@@ -58,8 +58,15 @@ public sealed class BenchRenderer
         {
             Array.Fill(Pixels, unchecked((int)0xFF000000));
             _bucketsDone = 0;
-            int next = -1;
             Active = Enumerable.Repeat(-1, threads).ToArray();
+            if (RustEngine.TryRenderBenchPass(Pixels, threads, Spp, Active, ref _samples, ref _bucketsDone, ct, out bool rustCompleted))
+            {
+                if (!rustCompleted || ct.IsCancellationRequested) break;
+                passes++;
+                onPass?.Invoke();
+                continue;
+            }
+            int next = -1;
             var workers = new Thread[threads];
             for (int t = 0; t < threads; t++)
             {

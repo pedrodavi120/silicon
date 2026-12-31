@@ -48,6 +48,17 @@ public sealed class GameSimBench
 
     public GameSimResult Run(TimeSpan duration, CancellationToken ct)
     {
+        IntPtr rustState = RustEngine.CreateGameSim();
+        try
+        {
+            if (rustState != IntPtr.Zero)
+                return RunRust(rustState, duration, ct);
+        }
+        finally
+        {
+            RustEngine.DestroyGameSim(rustState);
+        }
+
         Reset();
         // Aquecimento (JIT, caches, clock da CPU subindo) fora da medição.
         var warm = Stopwatch.StartNew();
@@ -62,6 +73,39 @@ public sealed class GameSimBench
         {
             long t0 = Stopwatch.GetTimestamp();
             Step(out double m, out double p);
+            frameTimes.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+            mainMs += m; parMs += p;
+            Interlocked.Increment(ref _frames);
+            fpsFrames++;
+            if (fpsWindow.ElapsedMilliseconds >= 500) { CurrentFps = fpsFrames / fpsWindow.Elapsed.TotalSeconds; fpsFrames = 0; fpsWindow.Restart(); }
+            Progress = sw.Elapsed / duration;
+        }
+
+        int n = Math.Max(1, frameTimes.Count);
+        var sorted = frameTimes.OrderBy(x => x).ToArray();
+        double p99 = sorted.Length > 0 ? sorted[Math.Min(sorted.Length - 1, (int)(sorted.Length * 0.99))] : 0;
+        return new GameSimResult(frameTimes.Count / sw.Elapsed.TotalSeconds, p99 > 0 ? 1000 / p99 : 0,
+                                 mainMs / n, parMs / n, frameTimes.Count, sw.Elapsed.TotalSeconds);
+    }
+
+    private GameSimResult RunRust(IntPtr state, TimeSpan duration, CancellationToken ct)
+    {
+        int threads = Environment.ProcessorCount;
+        RustEngine.ResetGameSim(state);
+        var warm = Stopwatch.StartNew();
+        while (warm.Elapsed.TotalSeconds < 2 && !ct.IsCancellationRequested)
+            RustEngine.StepGameSim(state, threads, out _, out _, _x, _y, _team);
+
+        var frameTimes = new List<double>(20000);
+        double mainMs = 0, parMs = 0;
+        _frames = 0;
+        var sw = Stopwatch.StartNew();
+        var fpsWindow = Stopwatch.StartNew(); int fpsFrames = 0;
+        while (sw.Elapsed < duration && !ct.IsCancellationRequested)
+        {
+            long t0 = Stopwatch.GetTimestamp();
+            if (!RustEngine.StepGameSim(state, threads, out double m, out double p, _x, _y, _team))
+                break;
             frameTimes.Add(Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
             mainMs += m; parMs += p;
             Interlocked.Increment(ref _frames);

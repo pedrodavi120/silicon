@@ -26,6 +26,25 @@ public static class RustEngine
     private static extern int silicon_memory_bandwidth(
         ulong bytes, uint reps, IntPtr cancel, out double outReadGbs, out double outCopyGbs);
 
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr silicon_gamesim_create();
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void silicon_gamesim_destroy(IntPtr state);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void silicon_gamesim_reset(IntPtr state);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe int silicon_gamesim_step(
+        IntPtr state, uint threads, out double outMainMs, out double outParMs,
+        float* outX, float* outY, byte* outTeam);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe int silicon_bench_render_pass(
+        int* pixels, uint threads, uint spp, int* active, uint activeLen,
+        long* samplesDone, int* bucketsDone, IntPtr cancel);
+
     private static string? ProbeVersion()
     {
         try
@@ -75,6 +94,73 @@ public static class RustEngine
             readGbs = read;
             copyGbs = copy;
             return true;
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cancelPtr);
+        }
+    }
+
+    public static IntPtr CreateGameSim()
+    {
+        if (!IsAvailable) return IntPtr.Zero;
+        try { return silicon_gamesim_create(); }
+        catch (EntryPointNotFoundException) { return IntPtr.Zero; }
+    }
+
+    public static void DestroyGameSim(IntPtr state)
+    {
+        if (state != IntPtr.Zero) silicon_gamesim_destroy(state);
+    }
+
+    public static void ResetGameSim(IntPtr state)
+    {
+        if (state != IntPtr.Zero) silicon_gamesim_reset(state);
+    }
+
+    public static unsafe bool StepGameSim(
+        IntPtr state, int threads, out double mainMs, out double parMs,
+        float[] outX, float[] outY, byte[] outTeam)
+    {
+        mainMs = 0;
+        parMs = 0;
+        if (state == IntPtr.Zero) return false;
+
+        fixed (float* px = outX)
+        fixed (float* py = outY)
+        fixed (byte* pt = outTeam)
+        {
+            return silicon_gamesim_step(state, (uint)Math.Max(1, threads), out mainMs, out parMs, px, py, pt) == 0;
+        }
+    }
+
+    public static unsafe bool TryRenderBenchPass(
+        int[] pixels, int threads, int spp, int[] active,
+        ref long samplesDone, ref int bucketsDone, CancellationToken ct, out bool completed)
+    {
+        completed = false;
+        if (!IsAvailable) return false;
+
+        IntPtr cancelPtr = (IntPtr)NativeMemory.AllocZeroed(1);
+        try
+        {
+            using var reg = ct.Register(static ptr =>
+                Volatile.Write(ref *(byte*)(IntPtr)ptr!, 1), cancelPtr);
+            fixed (int* pPixels = pixels)
+            fixed (int* pActive = active)
+            fixed (long* pSamples = &samplesDone)
+            fixed (int* pBuckets = &bucketsDone)
+            {
+                int rc = silicon_bench_render_pass(
+                    pPixels, (uint)Math.Max(1, threads), (uint)Math.Max(1, spp),
+                    pActive, (uint)active.Length, pSamples, pBuckets, cancelPtr);
+                completed = rc == 1;
+                return true;
+            }
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
         }
         finally
         {

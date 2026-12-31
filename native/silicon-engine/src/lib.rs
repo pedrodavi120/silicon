@@ -1,9 +1,13 @@
+pub mod bench_renderer;
+pub mod game_sim_bench;
 pub mod memory_bench;
 
 use std::ffi::c_char;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64};
 
-const ENGINE_VERSION: &[u8] = b"0.1.0\0";
+use game_sim_bench::GameSimState;
+
+const ENGINE_VERSION: &[u8] = b"0.2.0\0";
 
 /// Retorna a versão do motor nativo Rust (ponteiro estático terminado em NUL).
 #[no_mangle]
@@ -12,7 +16,6 @@ pub extern "C" fn silicon_engine_version() -> *const c_char {
 }
 
 /// Mede a latência de RAM (ns) usando permutação de Sattolo em Rust (sem pausas de GC).
-/// `cancel`: ponteiro opcional para um byte atômico de cancelamento (0 = continua, !=0 = para).
 ///
 /// # Safety
 /// Se `cancel` não for nulo, deve apontar para um `u8` válido durante toda a execução da chamada.
@@ -55,4 +58,101 @@ pub unsafe extern "C" fn silicon_memory_bandwidth(
     *out_read_gbs = read;
     *out_copy_gbs = copy;
     0
+}
+
+/// Cria uma instância do simulador de 30 mil unidades (layout SoA em Rust).
+#[no_mangle]
+pub extern "C" fn silicon_gamesim_create() -> *mut GameSimState {
+    Box::into_raw(Box::new(GameSimState::new()))
+}
+
+/// Destrói uma instância criada por `silicon_gamesim_create`.
+///
+/// # Safety
+/// `state` deve ser nulo ou um ponteiro válido ainda não liberado retornado por `silicon_gamesim_create`.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_gamesim_destroy(state: *mut GameSimState) {
+    if !state.is_null() {
+        drop(Box::from_raw(state));
+    }
+}
+
+/// Reinicia o estado da simulação com a semente determinística padrão.
+///
+/// # Safety
+/// `state` deve ser um ponteiro válido retornado por `silicon_gamesim_create`.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_gamesim_reset(state: *mut GameSimState) {
+    if !state.is_null() {
+        (*state).reset();
+    }
+}
+
+/// Avança um frame da simulação e copia `x`, `y` e `team` para os buffers da UI (quando não nulos).
+///
+/// # Safety
+/// `state` deve ser válido; os buffers de saída não nulos devem comportar `game_sim_bench::ENTITIES` elementos.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_gamesim_step(
+    state: *mut GameSimState,
+    threads: u32,
+    out_main_ms: *mut f64,
+    out_par_ms: *mut f64,
+    out_x: *mut f32,
+    out_y: *mut f32,
+    out_team: *mut u8,
+) -> i32 {
+    if state.is_null() {
+        return -1;
+    }
+    let sim = &mut *state;
+    let (main_ms, par_ms) = sim.step(threads as usize);
+    if !out_main_ms.is_null() {
+        *out_main_ms = main_ms;
+    }
+    if !out_par_ms.is_null() {
+        *out_par_ms = par_ms;
+    }
+    if !out_x.is_null() {
+        std::ptr::copy_nonoverlapping(sim.x.as_ptr(), out_x, game_sim_bench::ENTITIES);
+    }
+    if !out_y.is_null() {
+        std::ptr::copy_nonoverlapping(sim.y.as_ptr(), out_y, game_sim_bench::ENTITIES);
+    }
+    if !out_team.is_null() {
+        std::ptr::copy_nonoverlapping(sim.team.as_ptr(), out_team, game_sim_bench::ENTITIES);
+    }
+    0
+}
+
+/// Renderiza uma passada completa do path tracer monocromático (960×540, buckets 32×32).
+/// Retorna `1` se concluído ou `0` se cancelado / parâmetros inválidos.
+///
+/// # Safety
+/// Todos os ponteiros não nulos devem permanecer válidos e alinhados durante a chamada.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_bench_render_pass(
+    pixels: *mut i32,
+    threads: u32,
+    spp: u32,
+    active: *mut i32,
+    active_len: u32,
+    samples_done: *const AtomicI64,
+    buckets_done: *const AtomicI32,
+    cancel: *const AtomicBool,
+) -> i32 {
+    if pixels.is_null() {
+        return 0;
+    }
+    let ok = bench_renderer::render_pass(
+        pixels,
+        threads as usize,
+        spp as usize,
+        active,
+        active_len as usize,
+        samples_done,
+        buckets_done,
+        cancel,
+    );
+    if ok { 1 } else { 0 }
 }
