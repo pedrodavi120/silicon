@@ -45,11 +45,28 @@ public static class RustEngine
         int* pixels, uint threads, uint spp, int* active, uint activeLen,
         long* samplesDone, int* bucketsDone, IntPtr cancel);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CacheSweepPoint
+    {
+        public ulong Bytes;
+        public double LatencyNs;
+        public double ReadGBs;
+        public double WriteGBs;
+        public double CopyGBs;
+    }
+
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     private static extern void silicon_stress_cpu(ulong seed, IntPtr cancel);
 
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     private static extern unsafe ulong silicon_stress_ram_pass(ulong* buf, nuint len, ulong pattern);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe uint silicon_cache_sweep_default(
+        CacheSweepPoint* outPoints, uint maxPoints, IntPtr cancel);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern double silicon_inter_core_latency_ns(ulong iterations, IntPtr cancel);
 
     private static string? ProbeVersion()
     {
@@ -212,6 +229,60 @@ public static class RustEngine
         catch (EntryPointNotFoundException)
         {
             return false;
+        }
+    }
+
+    public static unsafe bool TryMeasureCacheSweep(CancellationToken ct, out CacheSweepPoint[] points)
+    {
+        points = Array.Empty<CacheSweepPoint>();
+        if (!IsAvailable) return false;
+
+        var buffer = new CacheSweepPoint[10];
+        IntPtr cancelPtr = (IntPtr)NativeMemory.AllocZeroed(1);
+        try
+        {
+            using var reg = ct.Register(static ptr =>
+                Volatile.Write(ref *(byte*)(IntPtr)ptr!, 1), cancelPtr);
+            fixed (CacheSweepPoint* pOut = buffer)
+            {
+                uint count = silicon_cache_sweep_default(pOut, (uint)buffer.Length, cancelPtr);
+                if (count == 0) return false;
+                points = buffer[..(int)count];
+                return true;
+            }
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cancelPtr);
+        }
+    }
+
+    public static unsafe bool TryMeasureInterCoreLatencyNs(long iterations, CancellationToken ct, out double ns)
+    {
+        ns = 0;
+        if (!IsAvailable) return false;
+
+        IntPtr cancelPtr = (IntPtr)NativeMemory.AllocZeroed(1);
+        try
+        {
+            using var reg = ct.Register(static ptr =>
+                Volatile.Write(ref *(byte*)(IntPtr)ptr!, 1), cancelPtr);
+            double result = silicon_inter_core_latency_ns((ulong)Math.Max(1_000, iterations), cancelPtr);
+            if (!double.IsFinite(result) || result <= 0) return false;
+            ns = result;
+            return true;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cancelPtr);
         }
     }
 }

@@ -1,14 +1,17 @@
 pub mod bench_renderer;
+pub mod cache_memory_bench;
 pub mod game_sim_bench;
 pub mod memory_bench;
+pub mod stats;
 pub mod stress_tester;
 
 use std::ffi::c_char;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64};
 
+use cache_memory_bench::SweepPoint;
 use game_sim_bench::GameSimState;
 
-const ENGINE_VERSION: &[u8] = b"0.3.0\0";
+const ENGINE_VERSION: &[u8] = b"0.4.0\0";
 
 /// Retorna a versão do motor nativo Rust (ponteiro estático terminado em NUL).
 #[no_mangle]
@@ -179,4 +182,39 @@ pub unsafe extern "C" fn silicon_stress_ram_pass(buf: *mut u64, len: usize, patt
     }
     let slice = std::slice::from_raw_parts_mut(buf, len);
     stress_tester::ram_fill_and_verify(slice, pattern)
+}
+
+/// Executa o sweep padrão L1 -> L2 -> L3 -> RAM e grava até `max_points` pontos em `out_points`.
+/// Retorna o número de pontos efetivamente preenchidos.
+///
+/// # Safety
+/// `out_points` deve comportar ao menos `max_points` structs `SweepPoint`.
+/// Se `cancel` não for nulo, deve apontar para um `u8` válido durante toda a chamada.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_cache_sweep_default(
+    out_points: *mut SweepPoint,
+    max_points: u32,
+    cancel: *const AtomicBool,
+) -> u32 {
+    if out_points.is_null() || max_points == 0 {
+        return 0;
+    }
+    let flag = if cancel.is_null() { None } else { Some(&*cancel) };
+    let points = cache_memory_bench::run_default_sweep(flag);
+    let count = points.len().min(max_points as usize);
+    std::ptr::copy_nonoverlapping(points.as_ptr(), out_points, count);
+    count as u32
+}
+
+/// Mede a latência one-way (ns) de ping-pong atômico entre duas threads.
+///
+/// # Safety
+/// Se `cancel` não for nulo, deve apontar para um `u8` válido durante toda a chamada.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_inter_core_latency_ns(
+    iterations: u64,
+    cancel: *const AtomicBool,
+) -> f64 {
+    let flag = if cancel.is_null() { None } else { Some(&*cancel) };
+    cache_memory_bench::measure_inter_core_latency_ns(iterations as usize, flag)
 }
