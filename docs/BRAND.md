@@ -18,6 +18,11 @@ O **silicon** adota estética **monocromática, técnica e minimalista**, inspir
 | `Assets/logo-dark.png` | Interface interna (modo claro) | Transparente / Claro `#FFFFFF` |
 | `Assets/logo-badge.png` | Badge/emblema quadrado da aplicação | Sólido monocromático |
 | `Assets/app.ico` | Ícone do executável e barra de tarefas Windows | Múltiplas resoluções |
+| `Assets/void-studio-logo.png` | Wordmark institucional da Void Studio na interface | Superfície escura `#09090B` (wordmark branco/violeta) |
+| `docs/assets/void-studio-logo.png` | Wordmark da Void Studio em documentação e README | Superfície escura `#09090B` (wordmark branco/violeta) |
+| `docs/assets/void-studio-badge.png` | Badge institucional da Void Studio | Superfície escura `#09090B` (wordmark branco/violeta) |
+
+> **Regra de aplicação da marca Void Studio:** o wordmark branco/violeta da **Void Studio** deve ser exibido sempre sobre superfícies escuras `#09090B` para preservar contraste e legibilidade.
 
 ## 3. Paleta de Cores
 

@@ -12,7 +12,7 @@
     <Product>silicon</Product>
     <Company>Void Studio</Company>
     <Authors>Void Studio</Authors>
-    <Version>0.17.1</Version>
+    <Version>0.18.0</Version>
     <!-- Sempre otimizado: o SILICON BENCH e os stress tests precisam do JIT otimizado também em Debug -->
     <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -23,6 +23,7 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\logo-badge.png" />
     <Resource Include="Assets\logo-dark.png" />
+    <Resource Include="Assets\void-studio-logo.png" />
   </ItemGroup>
 
   <!-- Drivers seriais oficiais embutidos (SILICON MAKER): cada pasta Drivers\<chip> vira recurso e é extraída na hora de instalar.

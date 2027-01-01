@@ -1,0 +1,18 @@
+[package]
+name = "silicon-cli"
+version = "0.18.0"
+edition = "2021"
+license = "MIT"
+description = "Cross-platform headless CLI for silicon native benchmarks and hardware checks."
+
+[[bin]]
+name = "silicon"
+path = "src/main.rs"
+
+[dependencies]
+silicon-engine = { path = "../silicon-engine" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = "symbols"

@@ -1,3 +1,14 @@
+## v0.18.0
+
+**Identidade, marca e distribuição**
+- **Marca Void Studio:** atribuição institucional à **Void Studio** (`www.voidstudio.com.br`) com inclusão da logo oficial nos assets da aplicação e da documentação (`Assets/void-studio-logo.png`, `docs/assets/void-studio-logo.png`, `docs/assets/void-studio-badge.png`).
+- **Nomenclatura 100% `SILICON`:** remoção completa de qualquer branding legado `RESET` em toda a linha do produto.
+- **Instalador oficial Inno Setup:** empacotamento Windows padronizado via `installer/silicon.iss`.
+
+**Motor nativo e suporte Linux**
+- **Motor nativo Rust v0.3.0:** consolidação dos 4 kernels nativos de baixo nível em `native/silicon-engine` (`memory_bench`, `bench_renderer`, `game_sim_bench`, `stress_tester`).
+- **CLI multiplataforma Rust (`native/silicon-cli`):** novo executável `silicon` com suporte nativo a Linux para execução de `info`, `bench memory`, `bench cpu`, `bench sim` e `stress`, documentado em `docs/LINUX.md`.
+
 ## Novidades da v0.17
 
 **Correções e melhorias pedidas pela comunidade**

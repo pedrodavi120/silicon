@@ -1,0 +1,83 @@
+# silicon no Linux
+
+Guia técnico conciso sobre o suporte nativo do **silicon** no Linux.
+
+> Produto desenvolvido e mantido pela **Void Studio** ([www.voidstudio.com.br](https://www.voidstudio.com.br)).
+
+## Por que a interface gráfica (GUI) é exclusiva para Windows
+
+A interface desktop do **silicon** é construída em **WPF (`net8.0-windows`)**, que depende diretamente do stack gráfico e de sistema operacional do Windows:
+
+- **Renderização e janela:** WPF, Win32, Direct3D 12 / DXR 1.1 e APIs de overlay sobre jogos em tela cheia/sem borda.
+- **Telemetria e hardware:** WMI, sensores de placa-mãe/CPU/GPU via drivers kernel Windows, `winget`, Registro do Windows, gerenciamento de portas COM/drivers seriais (CH340, CP210x, FTDI) e utilitários específicos do sistema.
+
+Por essa razão, não existe um binário GUI nativo para Linux (e não se recomenda depender de Wine para acesso a hardware ou benchmarks de baixo nível).
+
+## O que roda nativamente no Linux hoje
+
+Os componentes de computação em Rust são multiplataforma e compilam nativamente no Linux sem dependências do Windows:
+
+| Componente | Caminho | Saída no Linux | Função |
+| :--- | :--- | :--- | :--- |
+| Motor nativo (Rust) | `native/silicon-engine` | `target/release/libsilicon_engine.so` | Kernels de baixo nível para benchmarks de memória, CPU/render, simulação e estresse. |
+| CLI multiplataforma (Rust) | `native/silicon-cli` | `target/release/silicon` | Linha de comando para diagnóstico básico, benchmarks e stress test fora do Windows. |
+
+## Pré-requisitos
+
+- Toolchain Rust estável (`rustup` / `cargo` 1.75+ recomendado).
+- Ferramentas básicas de build C/linker (`build-essential` em distribuições Debian/Ubuntu, ou equivalente).
+
+## Compilar e testar o motor nativo (`native/silicon-engine`)
+
+```bash
+cd native/silicon-engine
+
+# Executar testes unitários em modo release
+cargo test --release
+
+# Compilar a biblioteca compartilhada (libsilicon_engine.so)
+cargo build --release
+```
+
+O artefato gerado fica em:
+
+```text
+native/silicon-engine/target/release/libsilicon_engine.so
+```
+
+## Compilar, testar e executar o CLI (`native/silicon-cli`)
+
+```bash
+cd native/silicon-cli
+
+# Executar testes em modo release
+cargo test --release
+
+# Compilar o binário otimizado
+cargo build --release
+```
+
+### Comandos disponíveis
+
+```bash
+# Informações básicas do sistema e ambiente
+./target/release/silicon info
+
+# Benchmarks individuais
+./target/release/silicon bench memory
+./target/release/silicon bench cpu
+./target/release/silicon bench sim
+
+# Teste de estresse
+./target/release/silicon stress
+```
+
+## Limitações atuais no Linux
+
+- Sem interface gráfica WPF, overlay de jogos, controle de iluminação/drivers ou gerenciamento de inicialização/apps do Windows.
+- O benchmark de Ray Tracing (Direct3D 12 / DXR 1.1) permanece exclusivo para Windows.
+- Sensores térmicos/elétricos específicos de placa-mãe e GPU dependem das integrações nativas do desktop Windows.
+
+## Créditos
+
+**silicon** é um projeto da **Void Studio** — [www.voidstudio.com.br](https://www.voidstudio.com.br).

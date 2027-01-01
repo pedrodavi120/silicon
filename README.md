@@ -6,13 +6,15 @@
     <a href="#visao-geral">Visão Geral</a> ·
     <a href="#arquitetura">Arquitetura</a> ·
     <a href="#instalacao-e-execucao-local">Instalação</a> ·
+    <a href="docs/LINUX.md">Linux (CLI)</a> ·
     <a href="docs/BRAND.md">Identidade Visual</a> ·
     <a href="SECURITY.md">Segurança</a> ·
     <a href="NOVIDADES.md">Novidades</a>
   </p>
   <p>
-    <img src="https://img.shields.io/badge/platform-Windows%2010%2F11-111111?style=flat-square" alt="Windows 10/11" />
-    <img src="https://img.shields.io/badge/.NET-8.0%20WPF-111111?style=flat-square" alt=".NET 8 WPF" />
+    <img src="https://img.shields.io/badge/Windows-10%2F11%20(WPF)-111111?style=flat-square" alt="Windows 10/11 WPF" />
+    <img src="https://img.shields.io/badge/Linux-CLI%20(Rust)-111111?style=flat-square" alt="Linux CLI Rust" />
+    <img src="https://img.shields.io/badge/.NET-8.0-111111?style=flat-square" alt=".NET 8" />
     <img src="https://img.shields.io/badge/Direct3D-11%20%2F%2012%20DXR-111111?style=flat-square" alt="Direct3D 11/12 DXR" />
     <img src="https://img.shields.io/badge/license-MIT-111111?style=flat-square" alt="MIT License" />
   </p>
@@ -67,7 +69,8 @@ silicon/
 ├── Tools/          # Drivers, otimização, inicialização, winget e utilitários maker/USB
 ├── Integrations/   # Iluminação RGB (Corsair iCUE, OpenRGB, Razer Chroma)
 ├── native/
-│   └── silicon-engine/ # Motor nativo em Rust (cdylib C ABI, com fallback automático em C#)
+│   ├── silicon-engine/ # Motor nativo em Rust (cdylib C ABI: Windows .dll / Linux .so)
+│   └── silicon-cli/    # CLI multiplataforma em Rust (Linux, Windows e macOS)
 ├── UI/
 │   ├── Themes/     # Theme.xaml e ThemeManager.cs (escuro/claro)
 │   ├── Windows/    # MainWindow, OverlayWindow e ToastWindow
@@ -147,6 +150,24 @@ O workflow [`.github/workflows/publicar.yml`](.github/workflows/publicar.yml) ta
 
 ---
 
+## Linux e CLI Multiplataforma
+
+A interface gráfica desktop (WPF) é exclusiva do Windows. Para **Linux** (e uso em terminal no Windows/macOS), o projeto inclui a CLI nativa em Rust (`native/silicon-cli`), que executa os mesmos kernels de `silicon-engine`:
+
+```bash
+cd native/silicon-cli
+cargo build --release
+./target/release/silicon info
+./target/release/silicon bench memory
+./target/release/silicon bench cpu --spp 64
+./target/release/silicon bench sim --seconds 5
+./target/release/silicon stress --seconds 10
+```
+
+Detalhes completos em [docs/LINUX.md](docs/LINUX.md).
+
+---
+
 ## Segurança e Privacidade
 
 - Como o executável roda com privilégios de administrador, utilize apenas builds compilados localmente ou releases oficiais verificáveis por hash SHA-256.
@@ -171,3 +192,12 @@ O **silicon** segue uma linguagem monocromática minimalista (`#000000` / `#0E0E
   - [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) — MPL 2.0 (mantenha o aviso de licença ao redistribuir).
   - [TraceEvent](https://github.com/microsoft/perfview) — MIT (Microsoft).
   - [Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows) — MIT.
+
+---
+
+<div align="center">
+  <a href="https://www.voidstudio.com.br">
+    <img src="docs/assets/void-studio-badge.png" alt="Void Studio" width="160" />
+  </a>
+  <p>Desenvolvido e mantido pela <a href="https://www.voidstudio.com.br">Void Studio</a></p>
+</div>
