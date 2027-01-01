@@ -3,7 +3,7 @@
 ; Uso: iscc installer\silicon.iss
 
 #define MyAppName "silicon"
-#define MyAppVersion "0.17.0"
+#define MyAppVersion "0.17.1"
 #define MyAppPublisher "Void Studio"
 #define MyAppURL "https://www.voidstudio.com.br"
 #define MyAppExeName "silicon.exe"
