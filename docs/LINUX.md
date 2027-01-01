@@ -72,6 +72,9 @@ cargo build --release
 ./target/release/silicon stress
 ```
 
+- **Sensores térmicos via `hwmon`:** `silicon info` lê temperaturas reais expostas pelo kernel em `/sys/class/hwmon/hwmon*/temp*_input` (além de `/proc/cpuinfo`, `/proc/meminfo` e `/proc/uptime`).
+- **CI/CD oficial (`ubuntu-latest`):** `.github/workflows/publicar.yml` inclui o job `build-linux`, que executa `cargo test --release --locked` em Linux real, compila `silicon` + `libsilicon_engine.so` e publica `silicon-linux-x86_64.tar.gz` + `SHA256SUMS-linux.txt` na release (requer a aba **Actions** habilitada no fork).
+
 ## Limitações atuais no Linux
 
 - Sem interface gráfica WPF, overlay de jogos, controle de iluminação/drivers ou gerenciamento de inicialização/apps do Windows.

@@ -1,7 +1,8 @@
 name: Publicar
 
-# A cada push na main, compila o motor nativo em Rust (x64), gera o silicon.exe e atualiza a release "latest".
-# Ao criar uma tag (ex.: v0.17.0), gera também uma release fixa dessa versão.
+# Compila e publica releases oficiais para:
+# - Windows x64: silicon.exe (WPF) + silicon_engine.dll + silicon-cli-win-x64.exe + silicon.zip
+# - Linux x86_64: silicon (CLI nativa) + libsilicon_engine.so + silicon-linux-x86_64.tar.gz
 on:
   push:
     branches: [main]
@@ -16,49 +17,109 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  build-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
 
-      - name: Testar e compilar motor nativo Rust (win-x64)
-        working-directory: native/silicon-engine
+      - name: Testar e compilar motor nativo e CLI Rust (win-x64)
+        shell: pwsh
         run: |
+          Push-Location native/silicon-engine
           cargo test --release --locked
           cargo build --release --locked
+          Pop-Location
+          Push-Location native/silicon-cli
+          cargo test --release --locked
+          cargo build --release --locked
+          Pop-Location
 
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
 
-      - name: Publicar (win-x64, arquivo único com .NET embutido)
+      - name: Publicar WPF (win-x64, self-contained)
         run: dotnet publish silicon.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o dist -nologo
 
-      - name: Montar pacotes e hashes
+      - name: Montar pacotes e hashes (Windows)
         shell: pwsh
         run: |
           Copy-Item LEIA-ME.txt dist/LEIA-ME.txt
           Copy-Item native/silicon-engine/target/release/silicon_engine.dll dist/silicon_engine.dll
-          Compress-Archive -Path dist/silicon.exe, dist/silicon_engine.dll, dist/LEIA-ME.txt -DestinationPath silicon.zip
+          Copy-Item native/silicon-cli/target/release/silicon.exe dist/silicon-cli-win-x64.exe
+          Compress-Archive -Path dist/silicon.exe, dist/silicon_engine.dll, dist/silicon-cli-win-x64.exe, dist/LEIA-ME.txt -DestinationPath silicon.zip
           (Get-FileHash dist/silicon.exe -Algorithm SHA256).Hash.ToLower() + "  silicon.exe" | Out-File SHA256SUMS.txt -Encoding ascii
           (Get-FileHash dist/silicon_engine.dll -Algorithm SHA256).Hash.ToLower() + "  silicon_engine.dll" | Out-File SHA256SUMS.txt -Encoding ascii -Append
+          (Get-FileHash dist/silicon-cli-win-x64.exe -Algorithm SHA256).Hash.ToLower() + "  silicon-cli-win-x64.exe" | Out-File SHA256SUMS.txt -Encoding ascii -Append
           (Get-FileHash silicon.zip -Algorithm SHA256).Hash.ToLower() + "  silicon.zip" | Out-File SHA256SUMS.txt -Encoding ascii -Append
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: |
+            silicon.zip
+            dist/silicon.exe
+            dist/silicon_engine.dll
+            dist/silicon-cli-win-x64.exe
+            SHA256SUMS.txt
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Testar e compilar motor nativo e CLI Rust (linux-x86_64)
+        run: |
+          (cd native/silicon-engine && cargo test --release --locked && cargo build --release --locked)
+          (cd native/silicon-cli && cargo test --release --locked && cargo build --release --locked)
+
+      - name: Montar tarball e hashes (Linux)
+        run: |
+          mkdir -p dist-linux
+          cp native/silicon-cli/target/release/silicon dist-linux/
+          cp native/silicon-engine/target/release/libsilicon_engine.so dist-linux/
+          cp README.md LICENSE docs/LINUX.md dist-linux/
+          tar -czf silicon-linux-x86_64.tar.gz -C dist-linux .
+          sha256sum silicon-linux-x86_64.tar.gz > SHA256SUMS-linux.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-assets
+          path: |
+            silicon-linux-x86_64.tar.gz
+            SHA256SUMS-linux.txt
+
+  publish:
+    needs: [build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Preparar assets finais
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f -exec cp {} release-assets/ \;
+          ls -lh release-assets
 
       - name: Atualizar release "latest"
         if: startsWith(github.ref, 'refs/heads/')
-        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete latest --cleanup-tag --yes 2>$null
-          gh release create latest silicon.zip dist/silicon.exe dist/silicon_engine.dll SHA256SUMS.txt --target $env:GITHUB_SHA --latest --title "silicon (versão mais recente)" --notes-file NOVIDADES.md
+          gh release delete latest --cleanup-tag --yes 2>/dev/null || true
+          gh release create latest release-assets/* --target "$GITHUB_SHA" --latest --title "silicon (versão mais recente)" --notes-file NOVIDADES.md
 
       - name: Release da versão (tag)
         if: startsWith(github.ref, 'refs/tags/')
-        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create $env:GITHUB_REF_NAME silicon.zip dist/silicon.exe dist/silicon_engine.dll SHA256SUMS.txt --title "silicon $env:GITHUB_REF_NAME" --generate-notes --latest=false
+          gh release create "$GITHUB_REF_NAME" release-assets/* --title "silicon $GITHUB_REF_NAME" --generate-notes --latest=false

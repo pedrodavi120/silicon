@@ -283,6 +283,47 @@ fn parse_uptime_secs(content: &str) -> Option<f64> {
         .filter(|v| v.is_finite() && *v >= 0.0)
 }
 
+#[allow(dead_code)]
+fn parse_hwmon_temp_c(content: &str) -> Option<f64> {
+    content
+        .trim()
+        .parse::<f64>()
+        .ok()
+        .map(|milli| milli / 1000.0)
+        .filter(|c| c.is_finite() && *c > -50.0 && *c < 200.0)
+}
+
+#[cfg(target_os = "linux")]
+fn print_linux_hwmon_temps() {
+    let Ok(entries) = std::fs::read_dir("/sys/class/hwmon") else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let dir = entry.path();
+        let chip = std::fs::read_to_string(dir.join("name"))
+            .map(|s| s.trim().to_string())
+            .unwrap_or_else(|_| "hwmon".to_string());
+        let Ok(files) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for file in files.flatten() {
+            let fname = file.file_name().to_string_lossy().to_string();
+            if !(fname.starts_with("temp") && fname.ends_with("_input")) {
+                continue;
+            }
+            if let Ok(raw) = std::fs::read_to_string(file.path()) {
+                if let Some(c) = parse_hwmon_temp_c(&raw) {
+                    let label_name = fname.replace("_input", "_label");
+                    let label = std::fs::read_to_string(dir.join(label_name))
+                        .map(|s| s.trim().to_string())
+                        .unwrap_or_else(|_| fname.clone());
+                    println!("temp [{chip}/{label}]: {c:.1} C");
+                }
+            }
+        }
+    }
+}
+
 fn cmd_info() {
     println!("os:           {}", env::consts::OS);
     println!("arch:         {}", env::consts::ARCH);
@@ -309,6 +350,7 @@ fn cmd_info() {
                 println!("uptime_secs:  {secs:.1}");
             }
         }
+        print_linux_hwmon_temps();
     }
 }
 
@@ -612,5 +654,8 @@ mod tests {
         assert_eq!(parse_uptime_secs("12345.67 98765.43\n"), Some(12345.67));
         assert_eq!(parse_uptime_secs(""), None);
         assert_eq!(parse_uptime_secs("-1.0 0.0"), None);
+        assert_eq!(parse_hwmon_temp_c("54250\n"), Some(54.25));
+        assert_eq!(parse_hwmon_temp_c("invalid"), None);
+        assert_eq!(parse_hwmon_temp_c("250000"), None);
     }
 }
