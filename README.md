@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/assets/logo-readme.png" alt="silicon logo" width="112" height="112" />
   <h1>silicon</h1>
-  <p>Suíte desktop Windows para diagnóstico de hardware, telemetria em tempo real, benchmarks, stress test e ferramentas maker.</p>
+  <p>Suíte desktop Windows para diagnóstico de hardware, telemetria em tempo real, benchmarks, stress test e ferramentas maker — mantida pela <a href="https://www.voidstudio.com.br">Void Studio</a>.</p>
   <p>
     <a href="#visao-geral">Visão Geral</a> ·
     <a href="#arquitetura">Arquitetura</a> ·
@@ -38,7 +38,7 @@
 
 O **silicon** reúne em uma única interface monocromática as ferramentas essenciais de engenharia e manutenção de PCs Windows: leitura detalhada de componentes, sensores de baixo nível em tempo real, benchmarks determinísticos de CPU/GPU/Ray Tracing/memória/disco, teste de estabilidade térmica, inicializador e overlay de jogos, além de diagnóstico de portas COM e drivers seriais para bancada maker.
 
-> **Origem do projeto:** este repositório é um *fork* independente e reorganizado de [GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode), criado por [GustavoReset](https://github.com/GustavoReset) sob a [licença MIT](LICENSE). Todos os créditos pela base original pertencem ao autor original.
+Desenvolvido e mantido pela **Void Studio** ([www.voidstudio.com.br](https://www.voidstudio.com.br)), com base inicial em [GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode) (MIT).
 
 ---
 
@@ -164,7 +164,8 @@ O **silicon** segue uma linguagem monocromática minimalista (`#000000` / `#0E0E
 
 ## Licença e Atribuições
 
-- **Projeto base:** [GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode) (MIT).
+- **Mantenedor:** **Void Studio** — [www.voidstudio.com.br](https://www.voidstudio.com.br) · `contato@voidstudio.com.br`
+- **Base inicial:** [GustavoReset/ResetExplode](https://github.com/GustavoReset/ResetExplode) (MIT).
 - **Licença deste repositório:** [MIT](LICENSE).
 - **Bibliotecas de terceiros:**
   - [LibreHardwareMonitorLib](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) — MPL 2.0 (mantenha o aviso de licença ao redistribuir).

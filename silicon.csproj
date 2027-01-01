@@ -10,6 +10,8 @@
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>silicon</AssemblyName>
     <Product>silicon</Product>
+    <Company>Void Studio</Company>
+    <Authors>Void Studio</Authors>
     <Version>0.17.0</Version>
     <!-- Sempre otimizado: o RESET BENCH e os stress tests precisam do JIT otimizado também em Debug -->
     <Optimize>true</Optimize>

@@ -1,6 +1,6 @@
 # Identidade Visual — silicon
 
-Guia de marca e sistema visual do **silicon** (herdado e consolidado a partir dos tokens monocromáticos de `UI/Themes/Theme.xaml` e `UI/Themes/ThemeManager.cs`).
+Guia de marca e sistema visual do **silicon**, um produto mantido pela **Void Studio** ([www.voidstudio.com.br](https://www.voidstudio.com.br)), consolidado a partir dos tokens monocromáticos de `UI/Themes/Theme.xaml` e `UI/Themes/ThemeManager.cs`.
 
 ## 1. Conceito
 

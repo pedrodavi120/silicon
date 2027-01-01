@@ -4,8 +4,8 @@
 
 #define MyAppName "silicon"
 #define MyAppVersion "0.17.0"
-#define MyAppPublisher "pedrodavi120"
-#define MyAppURL "https://github.com/pedrodavi120/silicon"
+#define MyAppPublisher "Void Studio"
+#define MyAppURL "https://www.voidstudio.com.br"
 #define MyAppExeName "silicon.exe"
 
 [Setup]

@@ -8,7 +8,7 @@ configurações do Windows, então levamos relatos de segurança a sério.
 **Não abra uma issue pública com os detalhes.** Use um destes canais privados:
 
 1. **Relato privado do GitHub (preferido):** na aba **Security** do repositório, clique em **Report a vulnerability**.
-2. **E-mail:** gustavo@resethub.com.br, com o assunto `[SEGURANÇA] silicon`.
+2. **E-mail:** contato@voidstudio.com.br, com o assunto `[SEGURANÇA] silicon`.
 
 Inclua, se possível: versão do programa, passos para reproduzir, o impacto que você enxergou e, se tiver, uma sugestão de correção.
 
