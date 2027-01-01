@@ -26,6 +26,13 @@
     <Resource Include="Assets\void-studio-logo.png" />
   </ItemGroup>
 
+  <!-- Testes unitários (tests/) ficam fora do executável principal. -->
+  <ItemGroup>
+    <Compile Remove="tests\**\*" />
+    <None Remove="tests\**\*" />
+    <Page Remove="tests\**\*" />
+  </ItemGroup>
+
   <!-- Drivers seriais oficiais embutidos (SILICON MAKER): cada pasta Drivers\<chip> vira recurso e é extraída na hora de instalar.
        Para incluir outro, basta criar a pasta com o .inf/.cat/.sys e ligá-la em MakerDrivers.Chips (Bundle). -->
   <ItemGroup>
