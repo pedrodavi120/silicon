@@ -3,7 +3,7 @@ using System.Windows.Controls;
 
 namespace Silicon;
 
-/// <summary>Aba RESET FERRAMENTAS · Inicialização: programas que abrem junto com o Windows.</summary>
+/// <summary>Aba SILICON FERRAMENTAS · Inicialização: programas que abrem junto com o Windows.</summary>
 public partial class MainWindow
 {
     private void ScanStartup()

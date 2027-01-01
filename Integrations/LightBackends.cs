@@ -295,7 +295,7 @@ public sealed class RazerChromaBackend : ILightBackend
         {
             title = "silicon",
             description = "Controle de iluminação do silicon",
-            author = new { name = "RESET", contact = "https://github.com/GustavoReset/silicon" },
+            author = new { name = "SILICON", contact = "https://github.com/GustavoReset/silicon" },
             device_supported = Kinds.Select(k => k.Key).ToArray(),
             category = "application",
         });
