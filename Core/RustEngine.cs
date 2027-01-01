@@ -65,8 +65,25 @@ public static class RustEngine
     private static extern unsafe uint silicon_cache_sweep_default(
         CacheSweepPoint* outPoints, uint maxPoints, IntPtr cancel);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RamVerifyReport
+    {
+        public ulong TotalErrors;
+        public ulong FirstErrorIndex;
+        public ulong Expected;
+        public ulong Actual;
+        public uint PatternId;
+    }
+
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     private static extern double silicon_inter_core_latency_ns(ulong iterations, IntPtr cancel);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern void silicon_stress_cpu_core_cycle(uint logicalCores, ulong dwellMs, IntPtr cancel);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern unsafe int silicon_stress_ram_multi_pattern(
+        ulong* buf, nuint len, out RamVerifyReport outReport);
 
     private static string? ProbeVersion()
     {
@@ -283,6 +300,46 @@ public static class RustEngine
         finally
         {
             NativeMemory.Free((void*)cancelPtr);
+        }
+    }
+
+    public static unsafe bool TryRunCpuCoreCycleStress(int logicalCores, long dwellMs, CancellationToken ct)
+    {
+        if (!IsAvailable) return false;
+
+        IntPtr cancelPtr = (IntPtr)NativeMemory.AllocZeroed(1);
+        try
+        {
+            using var reg = ct.Register(static ptr =>
+                Volatile.Write(ref *(byte*)(IntPtr)ptr!, 1), cancelPtr);
+            silicon_stress_cpu_core_cycle((uint)Math.Max(1, logicalCores), (ulong)Math.Max(10, dwellMs), cancelPtr);
+            return true;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
+        }
+        finally
+        {
+            NativeMemory.Free((void*)cancelPtr);
+        }
+    }
+
+    public static unsafe bool TryRunRamMultiPatternPass(long[] chunk, out RamVerifyReport report)
+    {
+        report = default;
+        if (!IsAvailable || chunk.Length == 0) return false;
+
+        try
+        {
+            fixed (long* ptr = chunk)
+            {
+                return silicon_stress_ram_multi_pattern((ulong*)ptr, (nuint)chunk.Length, out report) == 0;
+            }
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
         }
     }
 }

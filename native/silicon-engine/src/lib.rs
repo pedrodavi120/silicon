@@ -10,8 +10,9 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64};
 
 use cache_memory_bench::SweepPoint;
 use game_sim_bench::GameSimState;
+use stress_tester::RamVerifyReport;
 
-const ENGINE_VERSION: &[u8] = b"0.4.0\0";
+const ENGINE_VERSION: &[u8] = b"0.5.0\0";
 
 /// Retorna a versão do motor nativo Rust (ponteiro estático terminado em NUL).
 #[no_mangle]
@@ -217,4 +218,36 @@ pub unsafe extern "C" fn silicon_inter_core_latency_ns(
 ) -> f64 {
     let flag = if cancel.is_null() { None } else { Some(&*cancel) };
     cache_memory_bench::measure_inter_core_latency_ns(iterations as usize, flag)
+}
+
+/// Executa CPU Core Cycling (no Windows usa `SetThreadAffinityMask` por núcleo lógico).
+///
+/// # Safety
+/// Se `cancel` não for nulo, deve apontar para um `u8` válido durante toda a chamada.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_stress_cpu_core_cycle(
+    logical_cores: u32,
+    dwell_ms: u64,
+    cancel: *const AtomicBool,
+) {
+    let flag = if cancel.is_null() { None } else { Some(&*cancel) };
+    stress_tester::run_core_cycle_stress(logical_cores as usize, dwell_ms, flag);
+}
+
+/// Executa múltiplos padrões determinísticos de RAM (MemTest86 / TestMem5) e preenche `out_report`.
+///
+/// # Safety
+/// `buf` deve apontar para um bloco válido de `len` inteiros `u64` e `out_report` para um `RamVerifyReport` válido.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_stress_ram_multi_pattern(
+    buf: *mut u64,
+    len: usize,
+    out_report: *mut RamVerifyReport,
+) -> i32 {
+    if buf.is_null() || out_report.is_null() || len == 0 {
+        return -1;
+    }
+    let slice = std::slice::from_raw_parts_mut(buf, len);
+    *out_report = stress_tester::ram_multi_pattern_verify(slice);
+    0
 }

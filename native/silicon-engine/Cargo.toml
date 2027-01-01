@@ -1,6 +1,6 @@
 [package]
 name = "silicon-engine"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 license = "MIT"
 description = "Motor nativo em Rust para benchmarks e kernels de baixo nível do silicon."

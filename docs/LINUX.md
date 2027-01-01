@@ -75,6 +75,17 @@ cargo build --release
 - **Sensores térmicos via `hwmon`:** `silicon info` lê temperaturas reais expostas pelo kernel em `/sys/class/hwmon/hwmon*/temp*_input` (além de `/proc/cpuinfo`, `/proc/meminfo` e `/proc/uptime`).
 - **CI/CD oficial (`ubuntu-latest`):** `.github/workflows/publicar.yml` inclui o job `build-linux`, que executa `cargo test --release --locked` em Linux real, compila `silicon` + `libsilicon_engine.so` e publica `silicon-linux-x86_64.tar.gz` + `SHA256SUMS-linux.txt` na release (requer a aba **Actions** habilitada no fork).
 
+## Paridade futura com o motor Rust (`v0.4.0` / `v0.5.0`)
+
+Novos módulos adicionados com foco inicial no Windows que já compilam de forma segura no Linux (aguardando apenas integração futura na CLI/GUI Linux):
+
+| Módulo | Status no Linux | O que falta para paridade total |
+| :--- | :--- | :--- |
+| `stats.rs` (`StatsSummary`, mediana, CV%) | Pronto (100% portável) | Expor resumo estatístico nas saídas da `silicon-cli`. |
+| `cache_memory_bench.rs` (sweep `4 KB → 256 MB`, `Write` puro, inter-core) | Pronto (100% portável) | Adicionar subcomando `silicon bench cache` na CLI. |
+| `stress_tester.rs` (RAM multi-padrão MemTest86/TestMem5) | Pronto (100% portável) | Adicionar flag `--multi-pattern` em `silicon stress`. |
+| `stress_tester.rs` (CPU Core Cycling) | Fallback sem afinidade | Implementar `pin_current_thread` com `sched_setaffinity` (via `libc`) no alvo `#[cfg(target_os = "linux")]`. |
+
 ## Limitações atuais no Linux
 
 - Sem interface gráfica WPF, overlay de jogos, controle de iluminação/drivers ou gerenciamento de inicialização/apps do Windows.
