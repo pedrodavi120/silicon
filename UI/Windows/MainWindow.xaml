@@ -1188,8 +1188,12 @@
                             <TextBlock Text="Sensores" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="StatusText" Text="Lendo sensores…" Style="{StaticResource Sub}"/>
                         </StackPanel>
-                        <TextBox x:Name="SensorSearch" Width="260" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                 Tag="Buscar sensor ou hardware…" TextChanged="SensorSearch_Changed"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <Button x:Name="BtnExportSensorsCsv" Style="{StaticResource OutlineButton}" Content="EXPORTAR CSV"
+                                    Padding="16,8" Margin="0,0,10,0" Click="BtnExportSensorsCsv_Click"/>
+                            <TextBox x:Name="SensorSearch" Width="260" VerticalAlignment="Center"
+                                     Tag="Buscar sensor ou hardware…" TextChanged="SensorSearch_Changed"/>
+                        </StackPanel>
                     </Grid>
                     <WrapPanel x:Name="CategoryChips" Grid.Row="1" Margin="0,0,0,14"/>
                     <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="6,14,6,6">
@@ -1697,11 +1701,20 @@
                                     </StackPanel>
                                 </Border>
 
-                                <Border Style="{StaticResource CardBorder}">
+                                <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                                     <StackPanel>
                                         <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}"/>
                                         <TextBlock x:Name="BenchHistoryEmpty" Text="Nenhum resultado ainda." Foreground="{DynamicResource Faint}"/>
                                         <ItemsControl x:Name="BenchHistory" ItemTemplate="{StaticResource Meter}"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CardBorder}">
+                                    <StackPanel>
+                                        <TextBlock Text="CARGAS REAIS &amp; INTER-CORE (RUST)" Style="{StaticResource Label}"/>
+                                        <TextBlock x:Name="NativeEngineStatus" Text="Standby" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                                        <Button x:Name="BtnNativeWorkloads" Style="{StaticResource OutlineButton}" Content="EXECUTAR WORKLOADS" Click="BtnNativeWorkloads_Click"/>
+                                        <TextBlock x:Name="NativeWorkloadsOutput" Text="" FontFamily="{StaticResource Mono}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>

@@ -1,3 +1,9 @@
+## v0.19.0
+- **Exportação de sensores na UI (CSV / JSONL UTC):** novo botão **EXPORTAR CSV** na aba *Sensores*, usando `SensorLogger` (RFC 4180 e timestamp UTC ISO-8601 `Z`).
+- **Card de Cargas Reais & Inter-Core na UI (Rust):** novo card na aba *Benchmark* executando `SHA-256` (FIPS 180-4), compressão/descompressão, `GEMM FP32`, parsing KV e **latência inter-core** direto no `silicon-engine v0.6.0`.
+- **Motor nativo Rust atualizado (`v0.6.0`):** inclui `stats.rs` (mediana/CV%), `cache_memory_bench.rs` (`4 KB → 256 MB` + `Write` + inter-core), `stress_tester.rs` (RAM multi-padrão + CPU Core Cycling Win32) e `workloads_bench.rs`.
+- **Testes automatizados:** **20/20** em `silicon-engine`, **6/6** em `silicon-cli` e **13/13** em `Silicon.Tests` (xUnit).
+
 ## v0.18.0
 
 **Identidade, marca e distribuição**

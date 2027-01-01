@@ -12,7 +12,7 @@
     <Product>silicon</Product>
     <Company>Void Studio</Company>
     <Authors>Void Studio</Authors>
-    <Version>0.18.0</Version>
+    <Version>0.19.0</Version>
     <!-- Sempre otimizado: o SILICON BENCH e os stress tests precisam do JIT otimizado também em Debug -->
     <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
