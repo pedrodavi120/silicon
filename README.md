@@ -44,7 +44,7 @@ O **silicon** reúne em uma única interface monocromática as ferramentas essen
 
 ## Arquitetura
 
-Os códigos-fonte estão organizados por domínio na raiz do projeto (mantendo `ResetExplode.csproj` e `namespace ResetExplode;` para compatibilidade com scripts de publicação e histórico Git):
+Os códigos-fonte estão organizados por domínio na raiz do projeto (com `silicon.csproj` e `namespace Silicon;` para compatibilidade com scripts de publicação e histórico Git):
 
 ```mermaid
 flowchart TD
@@ -150,7 +150,7 @@ O workflow [`.github/workflows/publicar.yml`](.github/workflows/publicar.yml) ta
 ## Segurança e Privacidade
 
 - Como o executável roda com privilégios de administrador, utilize apenas builds compilados localmente ou releases oficiais verificáveis por hash SHA-256.
-- Chaves de API opcionais (ex.: HowManyFPS) e backups de inicialização/drivers são armazenados localmente em `%AppData%\ResetExplode` com proteção DPAPI — nenhuma credencial é versionada no repositório.
+- Chaves de API opcionais (ex.: HowManyFPS) e backups de inicialização/drivers são armazenados localmente em `%AppData%\silicon` com proteção DPAPI — nenhuma credencial é versionada no repositório.
 - O aplicativo não desativa Defender, VBS, UAC nem Windows Update nos ajustes de otimização.
 - Política completa de reporte em [SECURITY.md](SECURITY.md).
 

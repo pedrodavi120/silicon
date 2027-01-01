@@ -4,6 +4,10 @@ obj/
 publish/
 ResetExplode-dist/
 silicon-dist/
+dist-release/
+dist-installer/
+silicon.zip
+SHA256SUMS.txt
 native/**/target/
 *.exe
 *.dll

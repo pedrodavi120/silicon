@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace Silicon;
 
 /// <summary>
 /// Ponte P/Invoke para o motor nativo em Rust (<c>silicon_engine.dll</c>).

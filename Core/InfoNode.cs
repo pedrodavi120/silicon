@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace Silicon;
 
 /// <summary>Nó da árvore de informações do sistema.</summary>
 public class InfoNode

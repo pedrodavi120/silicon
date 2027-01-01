@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Numerics;
 
-namespace ResetExplode;
+namespace Silicon;
 
 public sealed record BenchResult(int Threads, double Seconds, long Samples, int Passes)
 {
