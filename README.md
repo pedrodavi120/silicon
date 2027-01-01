@@ -8,6 +8,7 @@
     <a href="#instalacao-e-execucao-local">Instalação</a> ·
     <a href="docs/LINUX.md">Linux (CLI)</a> ·
     <a href="docs/ROADMAP.md">Roadmap</a> ·
+    <a href="docs/CURADORIA-FORKS.md">Curadoria de Forks</a> ·
     <a href="docs/BRAND.md">Identidade Visual</a> ·
     <a href="SECURITY.md">Segurança</a> ·
     <a href="NOVIDADES.md">Novidades</a>
