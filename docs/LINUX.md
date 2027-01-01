@@ -85,6 +85,7 @@ Novos módulos adicionados com foco inicial no Windows que já compilam de forma
 | `cache_memory_bench.rs` (sweep `4 KB → 256 MB`, `Write` puro, inter-core) | Pronto (100% portável) | Adicionar subcomando `silicon bench cache` na CLI. |
 | `stress_tester.rs` (RAM multi-padrão MemTest86/TestMem5) | Pronto (100% portável) | Adicionar flag `--multi-pattern` em `silicon stress`. |
 | `stress_tester.rs` (CPU Core Cycling) | Fallback sem afinidade | Implementar `pin_current_thread` com `sched_setaffinity` (via `libc`) no alvo `#[cfg(target_os = "linux")]`. |
+| `workloads_bench.rs` (`v0.6.0`: SHA-256, compressão, GEMM FP32, parsing) | Pronto (100% portável) | Adicionar subcomando `silicon bench workloads` na CLI. |
 
 ## Limitações atuais no Linux
 

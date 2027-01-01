@@ -81,9 +81,21 @@ public static class RustEngine
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     private static extern void silicon_stress_cpu_core_cycle(uint logicalCores, ulong dwellMs, IntPtr cancel);
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct WorkloadsResult
+    {
+        public double Sha256MBs;
+        public double CompressionMBs;
+        public double GemmGflops;
+        public double ParseRecordsPerSec;
+    }
+
     [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
     private static extern unsafe int silicon_stress_ram_multi_pattern(
         ulong* buf, nuint len, out RamVerifyReport outReport);
+
+    [DllImport(DllName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int silicon_run_workloads(out WorkloadsResult outResult);
 
     private static string? ProbeVersion()
     {
@@ -336,6 +348,20 @@ public static class RustEngine
             {
                 return silicon_stress_ram_multi_pattern((ulong*)ptr, (nuint)chunk.Length, out report) == 0;
             }
+        }
+        catch (EntryPointNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    public static bool TryRunWorkloads(out WorkloadsResult result)
+    {
+        result = default;
+        if (!IsAvailable) return false;
+        try
+        {
+            return silicon_run_workloads(out result) == 0;
         }
         catch (EntryPointNotFoundException)
         {

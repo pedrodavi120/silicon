@@ -4,6 +4,7 @@ pub mod game_sim_bench;
 pub mod memory_bench;
 pub mod stats;
 pub mod stress_tester;
+pub mod workloads_bench;
 
 use std::ffi::c_char;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64};
@@ -11,8 +12,9 @@ use std::sync::atomic::{AtomicBool, AtomicI32, AtomicI64};
 use cache_memory_bench::SweepPoint;
 use game_sim_bench::GameSimState;
 use stress_tester::RamVerifyReport;
+use workloads_bench::WorkloadsResult;
 
-const ENGINE_VERSION: &[u8] = b"0.5.0\0";
+const ENGINE_VERSION: &[u8] = b"0.6.0\0";
 
 /// Retorna a versão do motor nativo Rust (ponteiro estático terminado em NUL).
 #[no_mangle]
@@ -249,5 +251,18 @@ pub unsafe extern "C" fn silicon_stress_ram_multi_pattern(
     }
     let slice = std::slice::from_raw_parts_mut(buf, len);
     *out_report = stress_tester::ram_multi_pattern_verify(slice);
+    0
+}
+
+/// Executa a suíte de cargas reais estilo Geekbench (SHA-256, compressão, GEMM FP32, parsing).
+///
+/// # Safety
+/// `out_result` deve ser um ponteiro válido para escrita de um `WorkloadsResult`.
+#[no_mangle]
+pub unsafe extern "C" fn silicon_run_workloads(out_result: *mut WorkloadsResult) -> i32 {
+    if out_result.is_null() {
+        return -1;
+    }
+    *out_result = workloads_bench::run_workloads();
     0
 }
