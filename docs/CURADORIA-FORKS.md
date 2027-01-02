@@ -16,7 +16,7 @@ No [fluxo atual](../UI/Windows/MainWindow.xaml.cs), o usuário confirma a instal
 
 ## 2. Atualização manual
 
-O [workflow de publicação](../.github/workflows/publicar.yml) usa a tag móvel `latest`. Comparar apenas o nome da tag não detecta novas versões. O fluxo consulta a API de releases e lê a versão da tag ou de `VERSION.txt` para a tag móvel, baixa o portátil `silicon.zip` por solicitação e confere o SHA-256 da API, do manifesto `SHA256SUMS.txt` e dos bytes baixados antes de salvar, sem executar o arquivo. O manifesto publicado junto do ZIP permite detectar corrupção, mas não comprova autoria caso a conta de publicação seja comprometida.
+O [workflow de publicação](../.github/workflows/publicar.yml) usa a tag móvel `latest`. Comparar apenas o nome da tag não detecta novas versões. O fluxo consulta a API de releases e lê a versão da tag ou de `VERSION.txt` para a tag móvel, baixa o portátil `silicon.zip` por solicitação e confere o SHA-256 da API, do manifesto `SHA256SUMS.txt` e dos bytes baixados antes de salvar, sem executar o arquivo. A consulta fixa os identificadores dos arquivos daquela publicação. Se uma nova publicação substituir os arquivos, o cliente falha sem gravar outro ZIP. O cliente valida cada redirecionamento HTTPS para os servidores de arquivos do GitHub e limita a cadeia a quatro saltos. O manifesto publicado junto do ZIP permite detectar corrupção, mas não comprova autoria caso a conta de publicação seja comprometida.
 
 ## 3. Comparação dos forks Windows
 
@@ -67,7 +67,7 @@ O [workflow de publicação](../.github/workflows/publicar.yml) usa a tag móvel
 ## 5. Decisões na versão 0.20.0
 
 - **Janela e bandeja.** Mantido o ajuste de área útil por monitor do original. O botão de bandeja preserva a coleta e reduz a frequência de consultas ao armazenamento para uma a cada 15 segundos. A restauração retoma a frequência normal. O menu Sair usa o fechamento da janela. O teste STA verifica restauração e descarte.
-- **Iluminação.** Cinco perfis locais guardam efeito, cor, intensidade e velocidade. O carregamento é manual. Dispositivos e controle exclusivo não são gravados. Os testes abrangem persistência, substituição e dados inválidos. A resposta de controladores físicos continua dependente do equipamento.
+- **Iluminação.** Cinco perfis locais guardam efeito, cor, intensidade e velocidade. O carregamento é manual. Dispositivos e controle exclusivo não são gravados. Os testes abrangem persistência, substituição e dados inválidos. O encerramento tenta liberar todos os dispositivos mesmo após uma falha e avisa quando a restauração pode estar incompleta. Os testes usam controladores simulados. A resposta de controladores físicos continua dependente do equipamento.
 - **Ventoinhas.** RPM e controle percentual ficam em leitura. Nenhum controlador físico foi validado para recuperar a curva automática após falha. Por isso a versão não altera PWM.
 - **Diagnóstico.** Consulta local e sob demanda dos eventos 41 e 6008 dos últimos sete dias, limitada a 20 registros, sem gravação de histórico próprio. Os horários são de registro. Não há inferência de causa ou contagem duplicada de falhas.
 - **Otimização.** A limpeza de armazenamento e a remoção de programas são encaminhadas às telas nativas do Windows. O processo elevado não recebe caminhos de exclusão personalizados.

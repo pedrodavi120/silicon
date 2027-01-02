@@ -378,14 +378,11 @@ public partial class MainWindow
         LightDevices.IsEnabled = true;
         BtnLightRun.Content = "ATIVAR CONTROLE";
         LightLive.Text = "";
-        var backends = new HashSet<ILightBackend>();
-        foreach (var v in _controlledLights)
-        {
-            try { v.Device.Backend.Release(v.Device); backends.Add(v.Device.Backend); } catch { }
-        }
+        bool released = LightSession.ReleaseAll(_controlledLights.Select(v => v.Device));
         _controlledLights.Clear();
-        foreach (var b in backends) { try { b.EndSession(); } catch { } }
-        LightRunHint.Text = "Controle devolvido: o iCUE, o OpenRGB e o Synapse reassumem as luzes.";
+        LightRunHint.Text = released
+            ? "Controle encerrado. Solicitação de restauração enviada."
+            : "A restauração pode estar incompleta. Confira a iluminação no aplicativo do fabricante.";
     }
 
     private void ShutdownInteg()
@@ -520,7 +517,7 @@ public partial class MainWindow
             if (err != 0)
             {
                 StopLighting();
-                LightRunHint.Text = $"Controle interrompido. {vm.Name}: {d.Backend.ErrorText(err)}. Reconecte os dispositivos.";
+                LightRunHint.Text = $"{vm.Name}: {d.Backend.ErrorText(err)}. {LightRunHint.Text}";
                 return;
             }
         }

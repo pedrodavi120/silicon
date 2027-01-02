@@ -15,11 +15,32 @@ public interface ILightBackend
     /// <summary>Assume o controle do dispositivo. Devolve 0 se deu certo.</summary>
     int Acquire(LightDevice d, bool exclusive);
     int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors);
-    void Release(LightDevice d);
+    bool Release(LightDevice d);
     /// <summary>Chamado depois de liberar todos os dispositivos desta ponte.</summary>
-    void EndSession();
+    bool EndSession();
     string ErrorText(int e);
     void Shutdown();
+}
+
+public static class LightSession
+{
+    public static bool ReleaseAll(IEnumerable<LightDevice> devices)
+    {
+        bool ok = true;
+        var backends = new HashSet<ILightBackend>();
+        foreach (var device in devices)
+        {
+            backends.Add(device.Backend);
+            try { ok &= device.Backend.Release(device); }
+            catch { ok = false; }
+        }
+        foreach (var backend in backends)
+        {
+            try { ok &= backend.EndSession(); }
+            catch { ok = false; }
+        }
+        return ok;
+    }
 }
 
 /// <summary>Dispositivo de iluminação já traduzido para um formato comum entre as pontes.</summary>
@@ -57,8 +78,8 @@ public sealed class CorsairBackend : ILightBackend
 
     public int Acquire(LightDevice d, bool exclusive) => _sdk.RequestControl((CorsairDevice)d.Native!, exclusive ? 1 : 0);
     public int Send(LightDevice d, ReadOnlySpan<(byte R, byte G, byte B)> colors) => _sdk.SetColors((CorsairDevice)d.Native!, colors);
-    public void Release(LightDevice d) { _sdk.ReleaseControl((CorsairDevice)d.Native!); }
-    public void EndSession() { }
+    public bool Release(LightDevice d) => _sdk.ReleaseControl((CorsairDevice)d.Native!) == 0;
+    public bool EndSession() => true;
     public string ErrorText(int e) => CorsairSdk.ErrorText(e);
     public void Shutdown() { }
 }
@@ -243,22 +264,23 @@ public sealed class OpenRgbBackend : ILightBackend
     }
 
     /// <summary>Volta o dispositivo ao modo que estava ativo quando conectamos.</summary>
-    public void Release(LightDevice d)
+    public bool Release(LightDevice d)
     {
         try
         {
             var (idx, active, mode) = _info[d.Id];
-            if (mode == null) return;
+            if (mode == null) return false;
             var p = new byte[8 + mode.Length];
             BitConverter.TryWriteBytes(p.AsSpan(0), (uint)p.Length);
             BitConverter.TryWriteBytes(p.AsSpan(4), (uint)active);
             mode.CopyTo(p, 8);
             Write((uint)idx, UpdateMode, p);
+            return true;
         }
-        catch { }
+        catch { return false; }
     }
 
-    public void EndSession() { }
+    public bool EndSession() => true;
     public string ErrorText(int e) => e == 0 ? "ok" : "falha de comunicação com o OpenRGB";
 
     public void Shutdown()
@@ -295,7 +317,7 @@ public sealed class RazerChromaBackend : ILightBackend
         {
             title = "silicon",
             description = "Controle de iluminação do silicon",
-            author = new { name = "SILICON", contact = "https://github.com/GustavoReset/silicon" },
+            author = new { name = "SILICON", contact = "https://github.com/pedrodavi120/silicon" },
             device_supported = Kinds.Select(k => k.Key).ToArray(),
             category = "application",
         });
@@ -354,15 +376,21 @@ public sealed class RazerChromaBackend : ILightBackend
         return 0;
     }
 
-    public void Release(LightDevice d) { }
+    public bool Release(LightDevice d) => true;
 
     /// <summary>Fecha a sessão: o Synapse volta às luzes dele na hora.</summary>
-    public void EndSession()
+    public bool EndSession()
     {
         var uri = _uri;
         _uri = null;
-        if (uri == null) return;
-        try { Task.Run(async () => { using var r = await Http.DeleteAsync(uri); }).Wait(1500); } catch { }
+        if (uri == null) return true;
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMilliseconds(1500));
+            using var response = Http.DeleteAsync(uri, timeout.Token).GetAwaiter().GetResult();
+            return response.IsSuccessStatusCode;
+        }
+        catch { return false; }
     }
 
     public string ErrorText(int e) => e == 0 ? "ok" : "sessão do Razer Chroma indisponível";

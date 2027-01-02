@@ -7,31 +7,52 @@ namespace Silicon;
 
 public sealed record ReleaseUpdate(Version Version, string Hash)
 {
-    private static readonly HttpClient Http = new()
+    private const string Releases = "https://api.github.com/repos/pedrodavi120/silicon/releases/";
+    private long ZipId { get; init; }
+    private static readonly HttpClient Http = new(new ReleaseRedirectHandler(
+        new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }))
     {
-        BaseAddress = new Uri("https://github.com/pedrodavi120/silicon/releases/latest/download/"),
-        MaxResponseContentBufferSize = 65536
+        BaseAddress = new Uri(Releases),
+        MaxResponseContentBufferSize = 65536,
+        DefaultRequestHeaders = { { "User-Agent", "silicon/0.20" } }
     };
+
+    private static async Task<HttpResponseMessage> GetAssetAsync(long id, CancellationToken token)
+    {
+        if (id <= 0) throw new InvalidDataException("Identificador de arquivo inválido.");
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"assets/{id}");
+        request.Headers.Accept.ParseAdd("application/octet-stream");
+        return await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+    }
+
+    private static async Task<string> ReadMetadataAsync(long id, CancellationToken token)
+    {
+        using var response = await GetAssetAsync(id, token);
+        response.EnsureSuccessStatusCode();
+        await response.Content.LoadIntoBufferAsync(65536).WaitAsync(token);
+        return await response.Content.ReadAsStringAsync(token);
+    }
 
     public static async Task<ReleaseUpdate> CheckAsync(CancellationToken token)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get,
-            "https://api.github.com/repos/pedrodavi120/silicon/releases/latest");
-        request.Headers.UserAgent.ParseAdd("silicon/0.20");
-        using var response = await Http.SendAsync(request, token);
+        using var response = await Http.GetAsync("latest", token);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
             throw new InvalidDataException("Não há uma publicação disponível no GitHub.");
         response.EnsureSuccessStatusCode();
         using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
         var root = json.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
-        var zip = root.GetProperty("assets").EnumerateArray()
-            .SingleOrDefault(a => a.GetProperty("name").GetString() == "silicon.zip");
-        if (zip.ValueKind != JsonValueKind.Object || !zip.TryGetProperty("digest", out var digest))
-            throw new InvalidDataException("Pacote ou SHA-256 indisponível na publicação.");
-        var version = tag == "latest" ? await Http.GetStringAsync("VERSION.txt", token) : tag.TrimStart('v');
-        var manifest = await Http.GetStringAsync("SHA256SUMS.txt", token);
-        return VerifyMetadata(version, manifest, digest.GetString());
+        var assets = root.GetProperty("assets").EnumerateArray()
+            .ToDictionary(a => a.GetProperty("name").GetString()!, StringComparer.Ordinal);
+        long AssetId(string name) => assets.TryGetValue(name, out var asset)
+            ? asset.GetProperty("id").GetInt64()
+            : throw new InvalidDataException($"Arquivo ausente na publicação: {name}.");
+        long zipId = AssetId("silicon.zip");
+        if (!assets["silicon.zip"].TryGetProperty("digest", out var digest))
+            throw new InvalidDataException("SHA-256 indisponível na publicação.");
+        var version = tag == "latest" ? await ReadMetadataAsync(AssetId("VERSION.txt"), token) : tag.TrimStart('v');
+        var manifest = await ReadMetadataAsync(AssetId("SHA256SUMS.txt"), token);
+        return VerifyMetadata(version, manifest, digest.GetString()) with { ZipId = zipId };
     }
 
     public static ReleaseUpdate VerifyMetadata(string version, string manifest, string? digest)
@@ -57,7 +78,9 @@ public sealed record ReleaseUpdate(Version Version, string Hash)
 
     public async Task DownloadAsync(string destination, CancellationToken token)
     {
-        await using var source = await Http.GetStreamAsync("silicon.zip", token);
+        using var response = await GetAssetAsync(ZipId, token);
+        response.EnsureSuccessStatusCode();
+        await using var source = await response.Content.ReadAsStreamAsync(token);
         await SaveVerifiedAsync(source, destination, token);
     }
 
