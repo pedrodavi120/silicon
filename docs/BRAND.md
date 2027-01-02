@@ -13,7 +13,8 @@ O **silicon** adota estética **monocromática, técnica e minimalista**, inspir
 
 | Arquivo | Uso | Fundo |
 | :--- | :--- | :--- |
-| `docs/assets/logo-readme.png` | Cabeçalho do `README.md` (GitHub dark e light mode) | Badge branco `#FFFFFF` com cantos arredondados |
+| `docs/assets/logo-readme.png` | Símbolo quadrado em documentação | Badge branco `#FFFFFF` com cantos arredondados |
+| `docs/assets/silicon-wordmark.png` | Wordmark horizontal no cabeçalho do `README.md` | Transparente, letras brancas |
 | `Assets/logo.png` | Interface interna (modo escuro) | Transparente / Obsidian `#09090B` |
 | `Assets/logo-dark.png` | Interface interna (modo claro) | Transparente / Claro `#FFFFFF` |
 | `Assets/logo-badge.png` | Badge/emblema quadrado da aplicação | Sólido monocromático |

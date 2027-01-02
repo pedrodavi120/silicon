@@ -1,6 +1,5 @@
 <div align="center">
-  <img src="docs/assets/logo-readme.png" alt="silicon logo" width="112" height="112" />
-  <h1>silicon</h1>
+  <img src="docs/assets/silicon-wordmark.png" alt="silicon — diagnóstico, telemetria e benchmarks" width="420" />
   <p>Suíte desktop Windows para diagnóstico de hardware, telemetria em tempo real, benchmarks, stress test e ferramentas maker — mantida pela <a href="https://www.voidstudio.com.br">Void Studio</a>.</p>
   <p>
     <a href="#visao-geral">Visão Geral</a> ·
