@@ -1,5 +1,9 @@
 ## v0.20.0
 
+- A barra de título permite minimizar para a bandeja. Clique no ícone para voltar ou use o menu para sair.
+- A iluminação ganhou cinco perfis locais. Carregue os ajustes e selecione os dispositivos manualmente.
+- Consulte **Classes de CPU** em Stress test e **Desligamentos inesperados** em OC.
+- A aba Otimiza abre as telas de armazenamento e aplicativos do Windows.
 - O botão **Verificar atualizações** consulta a versão publicada e permite salvar o ZIP portátil após conferir o SHA-256.
 - A correção do PawnIO usa o caminho completo do WinGet e oferece o site oficial em caso de falha.
 - A CLI inclui `bench cache`, `bench workloads` e `stress --ram-mb 64 --multi-pattern`.

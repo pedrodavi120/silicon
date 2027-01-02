@@ -8,6 +8,14 @@ public class ReleaseUpdateTests
     private const string Hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
     private const string Entry = Hash + "  silicon.zip\r\n";
 
+    [Fact]
+    public void RequiresMatchingGithubDigest()
+    {
+        Assert.Equal(Hash, ReleaseUpdate.VerifyMetadata("1.2.3", Entry, "sha256:" + Hash).Hash);
+        Assert.Throws<InvalidDataException>(() => ReleaseUpdate.VerifyMetadata("1.2.3", Entry, null));
+        Assert.Throws<InvalidDataException>(() => ReleaseUpdate.VerifyMetadata("1.2.3", Entry, "sha256:" + new string('a', 64)));
+    }
+
     [Theory]
     [InlineData("latest", Entry)]
     [InlineData("1.2", Entry)]

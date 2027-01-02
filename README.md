@@ -149,11 +149,11 @@ O aplicativo solicita privilégio de administrador (`app.manifest`) para acesso 
 | `.\publicar.bat` | Gera executável único self-contained (`win-x64`) em `..\silicon-dist\silicon.exe` |
 | `.\publicar.bat x86` | Gera versão de 32 bits (`win-x86`) |
 
-O workflow [`.github/workflows/publicar.yml`](.github/workflows/publicar.yml) testa Windows x64 e Linux x86_64 em pull requests para `main`. O job de publicação fica restrito à `main` e às tags `v*`.
+O workflow [`.github/workflows/publicar.yml`](.github/workflows/publicar.yml) testa Windows x64 e Linux x86_64 em pull requests para `main`. O job de publicação fica restrito à `main` e às tags `v*`. Em pushes de validação, inclua `[validate]` na mensagem do último commit para executar os testes e gerar artefatos sem publicar release.
 
 ### Atualização manual no Windows
 
-Na barra de título, use **Verificar atualizações** para consultar a [publicação mais recente](https://github.com/pedrodavi120/silicon/releases/latest). A consulta depende de `VERSION.txt` e `SHA256SUMS.txt`, disponíveis a partir da primeira publicação com este workflow. Se houver uma versão mais nova, escolha um novo arquivo para salvar. O silicon verifica o SHA-256 antes de concluir o download. Feche o aplicativo e extraia o ZIP em uma nova pasta.
+Na barra de título, use **Verificar atualizações** para consultar a [publicação mais recente](https://github.com/pedrodavi120/silicon/releases/latest). A consulta usa a versão da tag ou `VERSION.txt` na tag móvel e compara o SHA-256 informado pela API com `SHA256SUMS.txt`. Se houver uma versão mais nova, escolha um novo arquivo para salvar. O silicon verifica o SHA-256 antes de concluir o download. Feche o aplicativo e extraia o ZIP em uma nova pasta.
 
 ---
 

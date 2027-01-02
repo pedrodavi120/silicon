@@ -2107,6 +2107,11 @@
                             <TextBlock Text="Libera memória, fecha o que atrapalha e ajusta o Windows para jogos" Style="{StaticResource Sub}"/>
                         </StackPanel>
 
+                        <WrapPanel Margin="0,0,0,14">
+                            <Button Style="{StaticResource OutlineButton}" Margin="0,0,10,0" Content="ARMAZENAMENTO DO WINDOWS" Click="OpenStorage_Click"/>
+                            <Button Style="{StaticResource OutlineButton}" Content="APLICATIVOS INSTALADOS" Click="OpenApps_Click"/>
+                        </WrapPanel>
+
                         <!-- Botão principal -->
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="24,20">
                             <Grid>
@@ -2705,6 +2710,7 @@
 
                                 <TextBlock Text="ERROS DE HARDWARE RECENTES" Style="{StaticResource Label}" Margin="0,16,0,4"/>
                                 <TextBlock x:Name="OcRecentErrors" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                <Button Style="{StaticResource OutlineButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Content="DESLIGAMENTOS INESPERADOS" Click="ShutdownHistory_Click"/>
 
                                 <TextBlock Text="HISTÓRICO" Style="{StaticResource Label}" Margin="0,16,0,8"/>
                                 <ItemsControl x:Name="OcHistory" ItemTemplate="{StaticResource Meter}"/>
@@ -2760,6 +2766,7 @@
                         <TextBlock Text="Carga máxima com corte automático por temperatura" Style="{StaticResource Sub}"/>
                     </StackPanel>
 
+                    <Button Style="{StaticResource OutlineButton}" HorizontalAlignment="Right" VerticalAlignment="Top" Content="CLASSES DE CPU" Click="CpuClasses_Click" Panel.ZIndex="1"/>
                     <!-- Configuração -->
                     <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                         <Grid>

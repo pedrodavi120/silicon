@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using System.Net.Http;
 using System.Security.Cryptography;
 
@@ -14,9 +15,31 @@ public sealed record ReleaseUpdate(Version Version, string Hash)
 
     public static async Task<ReleaseUpdate> CheckAsync(CancellationToken token)
     {
-        var version = await Http.GetStringAsync("VERSION.txt", token);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            "https://api.github.com/repos/pedrodavi120/silicon/releases/latest");
+        request.Headers.UserAgent.ParseAdd("silicon/0.20");
+        using var response = await Http.SendAsync(request, token);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            throw new InvalidDataException("Não há uma publicação disponível no GitHub.");
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+        var root = json.RootElement;
+        var tag = root.GetProperty("tag_name").GetString() ?? "";
+        var zip = root.GetProperty("assets").EnumerateArray()
+            .SingleOrDefault(a => a.GetProperty("name").GetString() == "silicon.zip");
+        if (zip.ValueKind != JsonValueKind.Object || !zip.TryGetProperty("digest", out var digest))
+            throw new InvalidDataException("Pacote ou SHA-256 indisponível na publicação.");
+        var version = tag == "latest" ? await Http.GetStringAsync("VERSION.txt", token) : tag.TrimStart('v');
         var manifest = await Http.GetStringAsync("SHA256SUMS.txt", token);
-        return Parse(version, manifest);
+        return VerifyMetadata(version, manifest, digest.GetString());
+    }
+
+    public static ReleaseUpdate VerifyMetadata(string version, string manifest, string? digest)
+    {
+        var update = Parse(version, manifest);
+        if (!string.Equals("sha256:" + update.Hash, digest, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("O SHA-256 do GitHub diverge do manifesto. Verificação interrompida.");
+        return update;
     }
 
     public static ReleaseUpdate Parse(string version, string manifest)

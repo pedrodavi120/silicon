@@ -30,11 +30,17 @@ public sealed class SensorMonitor : IDisposable
     /// <summary>Detecta o hardware (leva de 0,5 a alguns segundos) fora da thread da janela. Até terminar, Refresh não faz nada.</summary>
     public Task OpenAsync() => Task.Run(() => { _computer.Open(); _open = true; });
 
-    public void Refresh()
+    private long _nextStorageRead;
+
+    public void Refresh(bool inTray = false)
     {
         if (!_open) return;
+        long now = Environment.TickCount64;
+        bool readStorage = !inTray || now >= _nextStorageRead;
         foreach (var hw in _computer.Hardware)
-            Walk(hw);
+            if (readStorage || hw.HardwareType != HardwareType.Storage)
+                Walk(hw);
+        if (readStorage) _nextStorageRead = now + 15000;
     }
 
     private void Walk(IHardware hw)

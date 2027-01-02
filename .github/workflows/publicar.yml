@@ -22,7 +22,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -39,11 +39,13 @@ jobs:
           cargo build --release --locked
           Pop-Location
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '8.0.x'
 
       - name: Testar aplicação Windows
+        env:
+          SILICON_REQUIRE_ENGINE: 1
         run: dotnet test tests/Silicon.Tests/Silicon.Tests.csproj -c Release
 
       - name: Publicar WPF (win-x64, self-contained)
@@ -69,7 +71,7 @@ jobs:
         shell: pwsh
         run: ./.github/workflows/test-windows.ps1
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-assets
           path: |
@@ -84,7 +86,7 @@ jobs:
   build-linux:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -107,7 +109,7 @@ jobs:
           ./verify-linux/silicon version
           ./verify-linux/silicon stress --seconds 1 --threads 2 --ram-mb 32 --multi-pattern
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: linux-assets
           path: |
@@ -121,9 +123,9 @@ jobs:
     needs: [build-windows, build-linux]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: artifacts
 
