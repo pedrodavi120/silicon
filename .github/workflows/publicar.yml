@@ -7,7 +7,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, codex/curadoria-windows]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
 
@@ -101,6 +101,11 @@ jobs:
           cp README.md LICENSE docs/LINUX.md dist-linux/
           tar -czf silicon-linux-x86_64.tar.gz -C dist-linux .
           sha256sum silicon-linux-x86_64.tar.gz > SHA256SUMS-linux.txt
+          sha256sum -c SHA256SUMS-linux.txt
+          mkdir verify-linux
+          tar -xzf silicon-linux-x86_64.tar.gz -C verify-linux
+          ./verify-linux/silicon version
+          ./verify-linux/silicon stress --seconds 1 --threads 2 --ram-mb 32 --multi-pattern
 
       - uses: actions/upload-artifact@v4
         with:
@@ -110,7 +115,7 @@ jobs:
             SHA256SUMS-linux.txt
 
   publish:
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    if: github.event_name != 'pull_request' && !contains(github.event.head_commit.message, '[validate]') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     permissions:
       contents: write
     needs: [build-windows, build-linux]

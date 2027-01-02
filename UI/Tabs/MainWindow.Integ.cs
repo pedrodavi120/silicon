@@ -36,7 +36,7 @@ public partial class MainWindow
     private readonly Stopwatch _lightClock = Stopwatch.StartNew();
     private readonly Dictionary<string, ((byte, byte, byte)[] Colors, long At)> _lightLast = new();
     private float _smoothValue = float.NaN;
-    private int _lastLightError;
+    private readonly List<LightDeviceVm> _controlledLights = new();
     private readonly Dictionary<string, int> _lightErrByDevice = new();
     private readonly Queue<string> _diag = new();
 
@@ -125,7 +125,7 @@ public partial class MainWindow
                 _corsair = new CorsairBackend(_cue);
                 _cue.StateChanged += s => Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (s != 6 && _lightRunning) { StopLighting(false); LightStatus.Text = "O iCUE desconectou (" + CorsairSdk.StateText(s) + "). Clique em CONECTAR TUDO."; }
+                    if (s != 6 && _lightRunning) { StopLighting(); LightStatus.Text = "O iCUE desconectou (" + CorsairSdk.StateText(s) + "). Clique em CONECTAR TUDO."; }
                 }));
             }
             _devsByBackend.Remove(_corsair!.Name);
@@ -216,7 +216,7 @@ public partial class MainWindow
 
     private async void BtnLightConnect_Click(object sender, RoutedEventArgs e)
     {
-        if (_lightRunning) StopLighting(true);
+        if (_lightRunning) StopLighting();
         await ConnectAllAsync();
     }
 
@@ -299,9 +299,43 @@ public partial class MainWindow
 
     // ---------------- Controle ----------------
 
+    private void SaveLightProfile_Click(object sender, RoutedEventArgs e)
+    {
+        int slot = LightSlot.SelectedIndex + 1;
+        if (MessageBox.Show(this, $"Salvar os ajustes atuais no perfil {slot}? Os ajustes anteriores serão substituídos.",
+            "Iluminação", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        try
+        {
+            new LightProfile(_effect, _lightColor.R, _lightColor.G, _lightColor.B, LightBright.Value,
+                (int)LightSpeed.Value).Save(AppSettings.Folder, slot);
+            LightProfileHint.Text = $"Perfil {slot} salvo.";
+        }
+        catch (Exception ex) { LightProfileHint.Text = "Falha ao salvar o perfil: " + ex.Message; }
+    }
+
+    private void LoadLightProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lightRunning) { LightProfileHint.Text = "Devolva o controle antes de carregar outro perfil."; return; }
+        int slot = LightSlot.SelectedIndex + 1;
+        try
+        {
+            var p = LightProfile.Load(AppSettings.Folder, slot);
+            if (p == null) { LightProfileHint.Text = $"Perfil {slot} ainda não foi salvo."; return; }
+            LightFxPanel.Children.OfType<RadioButton>().Single(b => Equals(b.Tag, p.Effect)).IsChecked = true;
+            LightR.Value = p.R;
+            LightG.Value = p.G;
+            LightB.Value = p.B;
+            LightBright.Value = p.Brightness;
+            LightSpeed.Value = p.Speed;
+            LightProfileHint.Text = $"Perfil {slot} carregado. Confira os dispositivos e ative o controle.";
+        }
+        catch (Exception ex) { LightProfileHint.Text = "Falha ao carregar o perfil: " + ex.Message; }
+    }
+
     private void BtnLightRun_Click(object sender, RoutedEventArgs e)
     {
-        if (_lightRunning) { StopLighting(true); return; }
+        if (_lightRunning) { StopLighting(); return; }
+        if (_lightBusy) { LightRunHint.Text = "Aguarde a conexão dos dispositivos."; return; }
         var sel = _lightVms.Where(v => v.Selected && v.Device.LedCount > 0).ToList();
         if (sel.Count == 0) { LightRunHint.Text = "Conecte e marque pelo menos um dispositivo com LEDs."; return; }
         LightRunHint.Text = "";
@@ -318,10 +352,17 @@ public partial class MainWindow
         {
             int err = v.Device.Backend.Acquire(v.Device, exclusive);
             Diag($"Pedido de controle de \"{v.Name}\" ({v.Device.Backend.Name}): {v.Device.Backend.ErrorText(err)}");
-            if (err != 0) problems.Add($"{v.Name}: {v.Device.Backend.ErrorText(err)}");
+            if (err == 0) _controlledLights.Add(v);
+            else problems.Add($"{v.Name}: {v.Device.Backend.ErrorText(err)}");
         }
         _lightLast.Clear();
         _smoothValue = float.NaN;
+        if (_controlledLights.Count == 0)
+        {
+            LightRunHint.Text = "Não foi possível obter controle. " + string.Join("; ", problems);
+            return;
+        }
+        LightDevices.IsEnabled = false;
         _lightRunning = true;
         BtnLightRun.Content = "DEVOLVER AO ORIGINAL";
         LightRunHint.Text = problems.Count == 0
@@ -330,25 +371,26 @@ public partial class MainWindow
         _lightTimer!.Start();
     }
 
-    private void StopLighting(bool release)
+    private void StopLighting()
     {
         _lightTimer?.Stop();
         _lightRunning = false;
+        LightDevices.IsEnabled = true;
         BtnLightRun.Content = "ATIVAR CONTROLE";
         LightLive.Text = "";
-        if (!release) return;
         var backends = new HashSet<ILightBackend>();
-        foreach (var v in _lightVms.Where(v => v.Selected))
+        foreach (var v in _controlledLights)
         {
             try { v.Device.Backend.Release(v.Device); backends.Add(v.Device.Backend); } catch { }
         }
+        _controlledLights.Clear();
         foreach (var b in backends) { try { b.EndSession(); } catch { } }
         LightRunHint.Text = "Controle devolvido: o iCUE, o OpenRGB e o Synapse reassumem as luzes.";
     }
 
     private void ShutdownInteg()
     {
-        try { StopLighting(true); } catch { }
+        try { StopLighting(); } catch { }
         try { _cue?.Dispose(); } catch { }
         try { _orgb?.Shutdown(); } catch { }
         try { _razer?.Shutdown(); } catch { }
@@ -431,9 +473,8 @@ public partial class MainWindow
         else LightLive.Text = "";
 
         long now = Environment.TickCount64;
-        foreach (var vm in _lightVms)
+        foreach (var vm in _controlledLights)
         {
-            if (!vm.Selected || vm.Device.LedCount == 0) continue;
             var d = vm.Device;
             if (d.Backend == _corsair && (_cue == null || _cue.State != 6)) continue;
 
@@ -476,8 +517,12 @@ public partial class MainWindow
                 _lightErrByDevice[d.Key] = err;
                 Diag($"Cores enviadas a \"{vm.Name}\" ({d.Backend.Name}, {cols.Length} LEDs, primeiro = {cols[0].Item1},{cols[0].Item2},{cols[0].Item3}): {d.Backend.ErrorText(err)}");
             }
-            if (err != 0 && err != _lastLightError) LightRunHint.Text = $"{vm.Name}: {d.Backend.ErrorText(err)}";
-            _lastLightError = err;
+            if (err != 0)
+            {
+                StopLighting();
+                LightRunHint.Text = $"Controle interrompido. {vm.Name}: {d.Backend.ErrorText(err)}. Reconecte os dispositivos.";
+                return;
+            }
         }
     }
 }

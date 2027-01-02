@@ -121,14 +121,13 @@ public partial class MainWindow : Window
 
         StateChanged += (_, _) =>
         {
-            if (WindowState != WindowState.Minimized) LeaveTray();
             bool max = WindowState == WindowState.Maximized;
             Root.Margin = new Thickness(0); // MaximizeHook limita a janela à área útil: não há mais sobra de 7 px
             BtnMax.Content = max ? "" : "";
         };
         Closed += (_, _) =>
         {
-            DisposeTray();
+            _trayController?.Dispose();
             _timer.Stop(); _overlayTimer?.Stop();
             _stress.Stop(); _burn.Stop(); _benchCts?.Cancel();
             _overlay?.Close();

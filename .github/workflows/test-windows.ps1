@@ -18,6 +18,7 @@ if (!(Test-Path $iscc)) {
 }
 & $iscc /Qp installer\silicon.iss
 $setup = ".\dist-installer\silicon-Setup-v$version-x64.exe"
+(Get-FileHash $setup).Hash.ToLower() + "  " + (Split-Path $setup -Leaf) | Out-File SHA256SUMS.txt -Encoding ascii -Append
 $dest = Join-Path $env:RUNNER_TEMP 'silicon-test'
 function Invoke-Installer($exe, $options) {
     $proc = Start-Process $exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART $options" -PassThru -Wait
