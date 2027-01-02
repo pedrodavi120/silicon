@@ -127,6 +127,10 @@
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
                         WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button Style="{StaticResource CaptionButton}" Content="&#xE74B;" Click="Tray_Click"
+                        ToolTip="Minimizar para a bandeja e manter a coleta" AutomationProperties.Name="Minimizar para a bandeja"/>
+                <Button x:Name="BtnUpdates" Style="{StaticResource CaptionButton}" Content="&#xE895;"
+                        Click="CheckUpdates_Click" ToolTip="Verificar atualizações" AutomationProperties.Name="Verificar atualizações"/>
                 <Button x:Name="BtnTheme" Style="{StaticResource CaptionButton}" Content="&#xE706;" Click="Theme_Click" ToolTip="Modo claro"/>
                 <Button Style="{StaticResource CaptionButton}" Content="&#xE921;" Click="Min_Click" ToolTip="Minimizar"/>
                 <Button x:Name="BtnMax" Style="{StaticResource CaptionButton}" Content="&#xE922;" Click="Max_Click" ToolTip="Maximizar"/>
@@ -960,6 +964,20 @@
 
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                             <StackPanel>
+                                <TextBlock Text="PERFIS DE ILUMINAÇÃO" Style="{StaticResource Label}"/>
+                                <WrapPanel Margin="0,4,0,8">
+                                    <ComboBox x:Name="LightSlot" SelectedIndex="0" Width="130" Margin="0,0,10,0" AutomationProperties.Name="Perfil de iluminação">
+                                        <ComboBoxItem Content="Perfil 1"/>
+                                        <ComboBoxItem Content="Perfil 2"/>
+                                        <ComboBoxItem Content="Perfil 3"/>
+                                        <ComboBoxItem Content="Perfil 4"/>
+                                        <ComboBoxItem Content="Perfil 5"/>
+                                    </ComboBox>
+                                    <Button Style="{StaticResource OutlineButton}" Content="CARREGAR" Click="LoadLightProfile_Click" Padding="14,7" Margin="0,0,10,0"/>
+                                    <Button Style="{StaticResource OutlineButton}" Content="SALVAR" Click="SaveLightProfile_Click" Padding="14,7"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="LightProfileHint" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,16"
+                                           Text="Salva efeito, cor, brilho e velocidade. Os dispositivos são selecionados separadamente."/>
                                 <TextBlock Text="EFEITO" Style="{StaticResource Label}"/>
                                 <WrapPanel x:Name="LightFxPanel" Margin="0,4,0,12">
                                     <RadioButton Style="{StaticResource Chip}" GroupName="LightFx" Content="Cor fixa" Tag="static" IsChecked="True" Checked="LightFx_Checked"/>

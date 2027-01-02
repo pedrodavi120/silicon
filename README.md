@@ -142,13 +142,18 @@ O aplicativo solicita privilégio de administrador (`app.manifest`) para acesso 
 
 | Comando | Descrição |
 | :--- | :--- |
+| `dotnet test tests/Silicon.Tests -c Release` | Executa os testes xUnit no Windows |
 | `dotnet build -nologo` | Compila o projeto e valida recursos XAML/C# |
 | `cargo test --release` (em `native/silicon-engine`) | Testa os kernels em Rust (requer MSVC Build Tools ou toolchain GNU) |
 | `cargo build --release` (em `native/silicon-engine`) | Gera `silicon_engine.dll` copiada automaticamente pelo `.csproj` |
 | `.\publicar.bat` | Gera executável único self-contained (`win-x64`) em `..\silicon-dist\silicon.exe` |
 | `.\publicar.bat x86` | Gera versão de 32 bits (`win-x86`) |
 
-O workflow [`.github/workflows/publicar.yml`](.github/workflows/publicar.yml) também gera artefatos `win-x64`, `win-x86` e `SHA256SUMS.txt` automaticamente em pushes na `main` ou tags `v*`.
+O workflow [`.github/workflows/publicar.yml`](.github/workflows/publicar.yml) testa Windows x64 e Linux x86_64 em pull requests para `main`. O job de publicação fica restrito à `main` e às tags `v*`.
+
+### Atualização manual no Windows
+
+Na barra de título, use **Verificar atualizações** para consultar a [publicação mais recente](https://github.com/pedrodavi120/silicon/releases/latest). A consulta depende de `VERSION.txt` e `SHA256SUMS.txt`, disponíveis a partir da primeira publicação com este workflow. Se houver uma versão mais nova, escolha um novo arquivo para salvar. O silicon verifica o SHA-256 antes de concluir o download. Feche o aplicativo e extraia o ZIP em uma nova pasta.
 
 ---
 
@@ -160,10 +165,12 @@ A interface gráfica desktop (WPF) é exclusiva do Windows. Para **Linux** (e us
 cd native/silicon-cli
 cargo build --release
 ./target/release/silicon info
+./target/release/silicon bench cache
+./target/release/silicon bench workloads
 ./target/release/silicon bench memory
 ./target/release/silicon bench cpu --spp 64
 ./target/release/silicon bench sim --seconds 5
-./target/release/silicon stress --seconds 10
+./target/release/silicon stress --seconds 10 --ram-mb 64 --multi-pattern
 ```
 
 Detalhes completos em [docs/LINUX.md](docs/LINUX.md).

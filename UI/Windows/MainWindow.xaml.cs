@@ -121,12 +121,14 @@ public partial class MainWindow : Window
 
         StateChanged += (_, _) =>
         {
+            if (WindowState != WindowState.Minimized) LeaveTray();
             bool max = WindowState == WindowState.Maximized;
             Root.Margin = new Thickness(0); // MaximizeHook limita a janela à área útil: não há mais sobra de 7 px
             BtnMax.Content = max ? "" : "";
         };
         Closed += (_, _) =>
         {
+            DisposeTray();
             _timer.Stop(); _overlayTimer?.Stop();
             _stress.Stop(); _burn.Stop(); _benchCts?.Cancel();
             _overlay?.Close();
@@ -206,7 +208,7 @@ public partial class MainWindow : Window
         };
     }
 
-    private void BtnFixCpuSensors_Click(object sender, RoutedEventArgs e)
+    private async void BtnFixCpuSensors_Click(object sender, RoutedEventArgs e)
     {
         var p = _monitor.DiagnoseCpuSensors();
         string why = SensorMonitor.Explain(p);
@@ -216,26 +218,55 @@ public partial class MainWindow : Window
             return;
         }
 
-        // winget vem com o Windows 11 e com o Windows 10 atualizado (App Installer).
-        string winget = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                               @"Microsoft\WindowsApps\winget.exe");
-        if (!System.IO.File.Exists(winget))
+        var command = PawnIoInstaller.CreateCommand(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        if (command == null || !System.IO.File.Exists(command.FileName))
         {
-            MessageBox.Show(why + "\n\nO instalador de pacotes do Windows (winget) não foi encontrado neste PC. " +
-                            "Atualize o \"Instalador de Aplicativo\" pela Microsoft Store e use o botão de novo, " +
-                            "ou instale o PawnIO (autor: namazso) manualmente.",
-                            "silicon", MessageBoxButton.OK, MessageBoxImage.Warning);
+            ShowPawnIoHelp("WinGet indisponível. Atualize o Instalador de Aplicativo pela Microsoft Store.");
             return;
         }
 
-        var r = MessageBox.Show(why + "\n\nInstalar o PawnIO agora? Vai abrir uma janela com o instalador do Windows (winget). " +
-                                "Quando terminar, feche o silicon e abra de novo.",
-                                "silicon", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r != MessageBoxResult.Yes) return;
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",
-            "/k winget install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
-            " && echo. && echo Pronto! Feche esta janela e reabra o silicon.")
-        { UseShellExecute = true });
+        if (MessageBox.Show(why + "\n\nInstalar o driver PawnIO via WinGet e aceitar os termos do pacote e da fonte?",
+                "silicon", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        var button = (Button)sender;
+        button.IsEnabled = false;
+        try
+        {
+            using var process = System.Diagnostics.Process.Start(command);
+            if (process == null)
+            {
+                ShowPawnIoHelp("Não foi possível iniciar o WinGet.");
+                return;
+            }
+            await process.WaitForExitAsync();
+            if (!IsLoaded) return;
+            if (process.ExitCode != 0)
+                ShowPawnIoHelp($"O WinGet retornou o código 0x{process.ExitCode:X8}.");
+            else
+                MessageBox.Show("Instalação concluída. Feche e reabra o silicon para detectar os sensores.", "silicon");
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or System.IO.IOException)
+        {
+            ShowPawnIoHelp(ex.Message);
+        }
+        finally { button.IsEnabled = true; }
+    }
+
+    private static void ShowPawnIoHelp(string reason)
+    {
+        if (MessageBox.Show(reason + $"\n\nAbrir {PawnIoInstaller.OfficialSite} para instalar a edição oficial assinada? " +
+                "Após a instalação, reabra o silicon.", "silicon", MessageBoxButton.YesNo,
+                MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PawnIoInstaller.OfficialSite)
+                { UseShellExecute = true })?.Dispose();
+        }
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
+        {
+            MessageBox.Show($"Abra {PawnIoInstaller.OfficialSite} no navegador.\n{ex.Message}", "silicon");
+        }
     }
 
     // ---------------- Janela / navegação ----------------
@@ -1480,8 +1511,7 @@ public partial class MainWindow : Window
         {
             string why = SensorMonitor.IsPawnIOInstalled
                 ? ""
-                : "\n\nCausa provável: o driver PawnIO não está instalado. Instale com:\n" +
-                  "winget install namazso.PawnIO\ne reabra o silicon.";
+                : "\n\nCausa provável: o driver PawnIO não está instalado. Use o botão Corrigir na aba Sensores e reabra o silicon.";
             var r = MessageBox.Show("Nenhum sensor de temperatura da CPU foi encontrado, então o corte automático " +
                                     "por temperatura da CPU NÃO funcionará. Continuar mesmo assim?" + why,
                                     "silicon", MessageBoxButton.YesNo, MessageBoxImage.Warning);

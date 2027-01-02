@@ -1,6 +1,6 @@
 [package]
 name = "silicon-cli"
-version = "0.18.0"
+version = "0.20.0"
 edition = "2021"
 license = "MIT"
 description = "Cross-platform headless CLI for silicon native benchmarks and hardware checks."

@@ -1,3 +1,10 @@
+## v0.20.0
+
+- O botão **Verificar atualizações** consulta a versão publicada e permite salvar o ZIP portátil após conferir o SHA-256.
+- A correção do PawnIO usa o caminho completo do WinGet e oferece o site oficial em caso de falha.
+- A CLI inclui `bench cache`, `bench workloads` e `stress --ram-mb 64 --multi-pattern`.
+- A publicação passa a depender dos testes .NET e Rust. Pull requests executam a validação sem publicar.
+
 ## v0.19.0
 - **Exportação de sensores na UI (CSV / JSONL UTC):** novo botão **EXPORTAR CSV** na aba *Sensores*, usando `SensorLogger` (RFC 4180 e timestamp UTC ISO-8601 `Z`).
 - **Card de Cargas Reais & Inter-Core na UI (Rust):** novo card na aba *Benchmark* executando `SHA-256` (FIPS 180-4), compressão/descompressão, `GEMM FP32`, parsing KV e **latência inter-core** direto no `silicon-engine v0.6.0`.

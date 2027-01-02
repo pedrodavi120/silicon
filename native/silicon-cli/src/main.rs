@@ -11,7 +11,7 @@ use silicon_engine::game_sim_bench::{self, GameSimState};
 use silicon_engine::memory_bench;
 use silicon_engine::stress_tester;
 
-const APP_VERSION: &str = "0.18.0";
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const DEFAULT_LATENCY_MB: usize = 64;
 const DEFAULT_BANDWIDTH_MB: usize = 256;
 const DEFAULT_LATENCY_STEPS: usize = 20_000_000;
@@ -24,6 +24,8 @@ const DEFAULT_STRESS_SECONDS: u64 = 10;
 enum Command {
     Version,
     Info,
+    BenchCache,
+    BenchWorkloads,
     BenchMemory {
         bytes_mb: Option<usize>,
     },
@@ -39,6 +41,7 @@ enum Command {
         seconds: u64,
         threads: Option<usize>,
         ram_mb: usize,
+        multi_pattern: bool,
     },
     Help,
 }
@@ -56,9 +59,7 @@ fn engine_version() -> &'static str {
         return "unknown";
     }
     // SAFETY: silicon_engine_version returns a static NUL-terminated ASCII string.
-    unsafe { CStr::from_ptr(ptr) }
-        .to_str()
-        .unwrap_or("unknown")
+    unsafe { CStr::from_ptr(ptr) }.to_str().unwrap_or("unknown")
 }
 
 fn parse_positive_usize(flag: &str, value: Option<&str>) -> Result<usize, String> {
@@ -105,11 +106,17 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
         "help" | "--help" | "-h" => Ok(Command::Help),
         "bench" => {
             if args.len() < 2 {
-                return Err("Missing bench subcommand (expected: memory, cpu, or sim)".to_string());
+                return Err(
+                    "Missing bench subcommand (expected: memory, cpu, sim, cache, or workloads)"
+                        .to_string(),
+                );
             }
             let sub = args[1].as_str();
             let rest = &args[2..];
             match sub {
+                "cache" if rest.is_empty() => Ok(Command::BenchCache),
+                "workloads" if rest.is_empty() => Ok(Command::BenchWorkloads),
+                "cache" | "workloads" => Err(format!("Unexpected argument for bench {sub}: {}", rest[0])),
                 "memory" => {
                     let mut bytes_mb = None;
                     let mut i = 0;
@@ -180,13 +187,14 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
                     Ok(Command::BenchSim { seconds, threads })
                 }
                 other => Err(format!(
-                    "Unknown bench subcommand: {other} (expected: memory, cpu, or sim)"
+                    "Unknown bench subcommand: {other} (expected: memory, cpu, sim, cache, or workloads)"
                 )),
             }
         }
         "stress" => {
             let mut seconds = DEFAULT_STRESS_SECONDS;
             let mut threads = None;
+            let mut multi_pattern = false;
             let mut ram_mb = 0usize;
             let mut i = 0;
             while i < args[1..].len() {
@@ -201,6 +209,10 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
                         threads = Some(parse_positive_usize("--threads", next)?);
                         i += 2;
                     }
+                    "--multi-pattern" => {
+                        multi_pattern = true;
+                        i += 1;
+                    }
                     "--ram-mb" => {
                         ram_mb = parse_non_negative_usize("--ram-mb", next)?;
                         i += 2;
@@ -208,7 +220,11 @@ fn parse_args(args: &[String]) -> Result<Command, String> {
                     other => return Err(format!("Unknown flag for stress: {other}")),
                 }
             }
+            if multi_pattern && ram_mb == 0 {
+                return Err("--multi-pattern requires a positive --ram-mb".into());
+            }
             Ok(Command::Stress {
+                multi_pattern,
                 seconds,
                 threads,
                 ram_mb,
@@ -227,11 +243,19 @@ fn print_help() {
     println!("COMMANDS:");
     println!("  version                                    Show CLI, OS/arch, and engine version");
     println!("  info                                       Show basic host hardware information");
+    println!(
+        "  bench cache                                Measure cache and RAM from 4 KiB to 256 MiB"
+    );
+    println!("  bench workloads                            Summarize three CPU runs after warmup");
     println!("  bench memory [--bytes-mb N]                Run RAM latency & bandwidth benchmarks");
     println!("  bench cpu [--spp N] [--threads N]          Run headless path-tracer CPU benchmark");
-    println!("  bench sim [--seconds N] [--threads N]      Run 30k-entity SoA simulation benchmark");
-    println!("  stress [--seconds N] [--threads N] [--ram-mb N]");
-    println!("                                             Run CPU stress test and optional RAM check");
+    println!(
+        "  bench sim [--seconds N] [--threads N]      Run 30k-entity SoA simulation benchmark"
+    );
+    println!("  stress [--seconds N] [--threads N] [--ram-mb N [--multi-pattern]]");
+    println!(
+        "                                             Run CPU stress test and optional RAM check"
+    );
     println!("  help, --help, -h                           Show this help message");
 }
 
@@ -354,6 +378,42 @@ fn cmd_info() {
     }
 }
 
+fn cmd_bench_cache() {
+    println!("bytes latency_ns read_gb_per_s write_gb_per_s copy_gb_per_s");
+    for p in silicon_engine::cache_memory_bench::run_default_sweep(None) {
+        println!(
+            "{} {:.2} {:.2} {:.2} {:.2}",
+            p.bytes, p.latency_ns, p.read_gbs, p.write_gbs, p.copy_gbs
+        );
+    }
+}
+
+fn cmd_bench_workloads() -> ExitCode {
+    use silicon_engine::workloads_bench::run_workloads;
+    std::hint::black_box(run_workloads());
+    let runs = [run_workloads(), run_workloads(), run_workloads()];
+    println!("metric median min max cv_percent status");
+    for (metric, samples) in [
+        ("sha256_mb_per_s", runs.map(|r| r.sha256_mbs)),
+        ("compression_mb_per_s", runs.map(|r| r.compression_mbs)),
+        ("gemm_gflops", runs.map(|r| r.gemm_gflops)),
+        ("parse_records_per_s", runs.map(|r| r.parse_records_per_s)),
+    ] {
+        let Some(s) = silicon_engine::stats::summarize(&samples)
+            .filter(|s| s.count == samples.len() && s.min > 0.0)
+        else {
+            eprintln!("Invalid measurement for {metric}");
+            return ExitCode::FAILURE;
+        };
+        let status = if s.stable { "stable" } else { "unstable" };
+        println!(
+            "{metric} {:.2} {:.2} {:.2} {:.2} {status}",
+            s.median, s.min, s.max, s.cv_percent
+        );
+    }
+    ExitCode::SUCCESS
+}
+
 fn cmd_bench_memory(bytes_mb: Option<usize>) {
     let lat_mb = bytes_mb.unwrap_or(DEFAULT_LATENCY_MB);
     let bw_mb = bytes_mb.unwrap_or(DEFAULT_BANDWIDTH_MB);
@@ -373,7 +433,7 @@ fn cmd_bench_memory(bytes_mb: Option<usize>) {
     println!("copy_gb_per_s:  {copy_gbs:.2}");
 }
 
-fn cmd_bench_cpu(spp: usize, threads: Option<usize>) {
+fn cmd_bench_cpu(spp: usize, threads: Option<usize>) -> ExitCode {
     let worker_count = threads.unwrap_or_else(default_threads);
     let pixel_count = bench_renderer::WIDTH * bench_renderer::HEIGHT;
     let mut pixels = vec![0i32; pixel_count];
@@ -407,7 +467,7 @@ fn cmd_bench_cpu(spp: usize, threads: Option<usize>) {
 
     if !ok {
         eprintln!("CPU benchmark did not complete cleanly.");
-        return;
+        return ExitCode::FAILURE;
     }
 
     let total_samples = samples_done.load(Ordering::Relaxed);
@@ -427,6 +487,7 @@ fn cmd_bench_cpu(spp: usize, threads: Option<usize>) {
     println!("total_samples:   {effective_samples:.0}");
     println!("samples_per_sec: {samples_per_sec:.0}");
     println!("SILICON BENCH:   {score:.1}");
+    ExitCode::SUCCESS
 }
 
 fn cmd_bench_sim(seconds: u64, threads: Option<usize>) {
@@ -474,7 +535,12 @@ fn cmd_bench_sim(seconds: u64, threads: Option<usize>) {
     println!("avg_par_ms:    {avg_par_ms:.3}");
 }
 
-fn cmd_stress(seconds: u64, threads: Option<usize>, ram_mb: usize) {
+fn cmd_stress(
+    seconds: u64,
+    threads: Option<usize>,
+    ram_mb: usize,
+    multi_pattern: bool,
+) -> ExitCode {
     let worker_count = threads.unwrap_or_else(default_threads);
     println!(
         "Running stress test (cpu_threads={worker_count}, duration={seconds}s, ram_mb={ram_mb})..."
@@ -495,7 +561,9 @@ fn cmd_stress(seconds: u64, threads: Option<usize>, ram_mb: usize) {
     cancel.store(true, Ordering::Relaxed);
 
     for handle in handles {
-        let _ = handle.join();
+        if handle.join().is_err() {
+            return ExitCode::FAILURE;
+        }
     }
     let cpu_elapsed_s = start.elapsed().as_secs_f64();
     println!("cpu_stress_s:  {cpu_elapsed_s:.3}");
@@ -506,12 +574,20 @@ fn cmd_stress(seconds: u64, threads: Option<usize>, ram_mb: usize) {
         let len = bytes / std::mem::size_of::<u64>();
         let ram_start = Instant::now();
         let mut buf = vec![0u64; len];
-        let errors = stress_tester::ram_fill_and_verify(&mut buf, 0x9E37_79B9_7F4A_7C15);
+        let errors = if multi_pattern {
+            stress_tester::ram_multi_pattern_verify(&mut buf).total_errors
+        } else {
+            stress_tester::ram_fill_and_verify(&mut buf, 0x9E37_79B9_7F4A_7C15)
+        };
         let ram_elapsed_s = ram_start.elapsed().as_secs_f64();
         println!("ram_tested_mb: {ram_mb}");
         println!("ram_elapsed_s: {ram_elapsed_s:.3}");
         println!("ram_errors:    {errors}");
+        if errors > 0 {
+            return ExitCode::FAILURE;
+        }
     }
+    ExitCode::SUCCESS
 }
 
 fn main() -> ExitCode {
@@ -528,14 +604,17 @@ fn main() -> ExitCode {
     match cmd {
         Command::Version => cmd_version(),
         Command::Info => cmd_info(),
+        Command::BenchCache => cmd_bench_cache(),
+        Command::BenchWorkloads => return cmd_bench_workloads(),
         Command::BenchMemory { bytes_mb } => cmd_bench_memory(bytes_mb),
-        Command::BenchCpu { spp, threads } => cmd_bench_cpu(spp, threads),
+        Command::BenchCpu { spp, threads } => return cmd_bench_cpu(spp, threads),
         Command::BenchSim { seconds, threads } => cmd_bench_sim(seconds, threads),
         Command::Stress {
             seconds,
             threads,
             ram_mb,
-        } => cmd_stress(seconds, threads, ram_mb),
+            multi_pattern,
+        } => return cmd_stress(seconds, threads, ram_mb, multi_pattern),
         Command::Help => print_help(),
     }
 
@@ -602,13 +681,36 @@ mod tests {
     }
 
     #[test]
+    fn parses_extended_benchmarks() {
+        assert_eq!(parse_args(&s(&["bench", "cache"])), Ok(Command::BenchCache));
+        assert_eq!(
+            parse_args(&s(&["bench", "workloads"])),
+            Ok(Command::BenchWorkloads)
+        );
+        for command in ["cache", "workloads"] {
+            assert!(parse_args(&s(&["bench", command, "extra"])).is_err());
+        }
+        assert!(parse_args(&s(&["stress", "--multi-pattern"])).is_err());
+        assert!(parse_args(&s(&["stress", "--ram-mb", "0", "--multi-pattern"])).is_err());
+        assert!(matches!(
+            parse_args(&s(&["stress", "--multi-pattern", "--ram-mb", "1"])),
+            Ok(Command::Stress {
+                multi_pattern: true,
+                ram_mb: 1,
+                ..
+            })
+        ));
+    }
+
+    #[test]
     fn parses_stress() {
         assert_eq!(
             parse_args(&s(&["stress"])).unwrap(),
             Command::Stress {
                 seconds: DEFAULT_STRESS_SECONDS,
                 threads: None,
-                ram_mb: 0
+                ram_mb: 0,
+                multi_pattern: false
             }
         );
         assert_eq!(
@@ -625,7 +727,8 @@ mod tests {
             Command::Stress {
                 seconds: 3,
                 threads: Some(2),
-                ram_mb: 64
+                ram_mb: 64,
+                multi_pattern: false
             }
         );
         assert!(parse_args(&s(&["stress", "--ram-mb", "abc"])).is_err());
@@ -649,7 +752,10 @@ mod tests {
         assert_eq!(parse_cpuinfo_model("processor\t: 0\n"), None);
 
         let meminfo = "MemTotal:       32864000 kB\nMemFree:        12345678 kB\nMemAvailable:   24123456 kB\n";
-        assert_eq!(parse_meminfo_kb(meminfo), (Some(32_864_000), Some(24_123_456)));
+        assert_eq!(
+            parse_meminfo_kb(meminfo),
+            (Some(32_864_000), Some(24_123_456))
+        );
 
         assert_eq!(parse_uptime_secs("12345.67 98765.43\n"), Some(12345.67));
         assert_eq!(parse_uptime_secs(""), None);

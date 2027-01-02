@@ -3,7 +3,7 @@
 ; Uso: iscc installer\silicon.iss
 
 #define MyAppName "silicon"
-#define MyAppVersion "0.19.0"
+#define MyAppVersion "0.20.0"
 #define MyAppPublisher "Void Studio"
 #define MyAppURL "https://www.voidstudio.com.br"
 #define MyAppExeName "silicon.exe"
@@ -36,12 +36,14 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "pawnio"; Description: "Instalar driver PawnIO via winget (necessário para temperatura/consumo da CPU)"; GroupDescription: "Drivers de sensores:"
+Name: "pawnio"; Description: "Instalar driver PawnIO via winget (necessário para temperatura/consumo da CPU)"; GroupDescription: "Drivers de sensores:"; Flags: unchecked
 
 [Files]
 Source: "..\dist-release\silicon.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\dist-release\silicon_engine.dll"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\dist-release\LEIA-ME.txt"; DestDir: "{app}"; Flags: ignoreversion
+
+Source: "..\dist-release\silicon-cli-win-x64.exe"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
@@ -49,5 +51,5 @@ Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "winget"; Parameters: "install --id namazso.PawnIO --accept-source-agreements --accept-package-agreements"; StatusMsg: "Instalando driver PawnIO..."; Flags: runhidden waituntilterminated; Tasks: pawnio
+Filename: "{localappdata}\Microsoft\WindowsApps\winget.exe"; Parameters: "install --id namazso.PawnIO --exact --source winget --accept-source-agreements --accept-package-agreements"; StatusMsg: "Instalando driver PawnIO..."; Flags: skipifdoesntexist waituntilterminated; Tasks: pawnio
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
